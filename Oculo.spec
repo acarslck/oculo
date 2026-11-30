@@ -21,7 +21,7 @@ a = Analysis(
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    excludes=['tkinter', 'unittest', 'pydoc', 'test', 'pdb', 'doctest', 'sqlite3', 'xmlrpc', 'pynput', 'sklearn', 'scipy', 'PySide6.QtOpenGL', 'PySide6.QtOpenGLWidgets', 'PySide6.QtNetwork', 'PySide6.QtSql', 'PySide6.QtQml', 'PySide6.QtQuick', 'PySide6.QtMultimedia', 'PySide6.QtWebEngineCore', 'PySide6.Qt3DCore', 'PySide6.QtBluetooth', 'PySide6.QtPositioning', 'PySide6.QtSensors', 'PySide6.QtSerialPort', 'PySide6.QtWebSockets', 'PySide6.QtPdf', 'PySide6.QtPrintSupport', 'PySide6.QtTest'],
+    excludes=['tkinter', 'pynput', 'sklearn', 'scipy', 'PySide6.QtNetwork', 'PySide6.QtSql', 'PySide6.QtQml', 'PySide6.QtQuick', 'PySide6.QtMultimedia', 'PySide6.QtWebEngineCore', 'PySide6.Qt3DCore', 'PySide6.QtBluetooth', 'PySide6.QtPositioning', 'PySide6.QtSensors', 'PySide6.QtSerialPort', 'PySide6.QtWebSockets', 'PySide6.QtPdf', 'PySide6.QtPrintSupport', 'PySide6.QtTest'],
     noarchive=False,
     optimize=1,
 )
