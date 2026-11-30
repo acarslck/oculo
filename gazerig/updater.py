@@ -13,8 +13,8 @@ import threading
 import urllib.request
 from typing import Callable, Optional, Tuple
 
-GITHUB_LATEST_RELEASE_API = "https://api.github.com/repos/acarslck/oculo/releases/latest"
-GITHUB_RELEASES_PAGE = "https://github.com/acarslck/oculo/releases/latest"
+GITHUB_RELEASES_API = "https://api.github.com/repos/acarslck/oculo/releases?per_page=10"
+GITHUB_RELEASES_PAGE = "https://github.com/acarslck/oculo/releases"
 _INIT_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "__init__.py")
 _VER_RE = re.compile(r'^__version__\s*=\s*["\']([^"\']+)["\']', re.MULTILINE)
 
@@ -91,21 +91,35 @@ def check_for_updates_async(
         try:
             ctx = _build_ssl_context()
             req = urllib.request.Request(
-                GITHUB_LATEST_RELEASE_API,
+                GITHUB_RELEASES_API,
                 headers={"User-Agent": f"Oculo/{current_version}", "Accept": "application/vnd.github+json"},
             )
             with urllib.request.urlopen(req, timeout=timeout, context=ctx) as resp:
                 if resp.status != 200:
                     return
-                data = json.loads(resp.read().decode("utf-8"))
+                releases = json.loads(resp.read().decode("utf-8"))
 
-            tag = str(data.get("tag_name") or "").strip()
-            if not tag or not is_newer_version(tag, current_version):
+            if not isinstance(releases, list):
                 return
 
-            notes = str(data.get("body") or "").strip()
-            html_url = str(data.get("html_url") or GITHUB_RELEASES_PAGE)
-            assets = data.get("assets") or []
+            best_release = None
+            best_tag = ""
+            for rel in releases:
+                if rel.get("draft") or rel.get("prerelease"):
+                    continue
+                tag = str(rel.get("tag_name") or "").strip()
+                if not tag or not is_newer_version(tag, current_version):
+                    continue
+                if best_release is None or is_newer_version(tag, best_tag):
+                    best_release = rel
+                    best_tag = tag
+
+            if not best_release:
+                return
+
+            notes = str(best_release.get("body") or "").strip()
+            html_url = str(best_release.get("html_url") or GITHUB_RELEASES_PAGE)
+            assets = best_release.get("assets") or []
             download_url = html_url
             for asset in assets:
                 name = str(asset.get("name") or "").lower()
@@ -113,7 +127,7 @@ def check_for_updates_async(
                     download_url = str(asset.get("browser_download_url") or html_url)
                     break
 
-            on_update_found(tag.lstrip("vV"), notes, download_url)
+            on_update_found(best_tag.lstrip("vV"), notes, download_url)
         except Exception:
             pass
 
