@@ -61,9 +61,22 @@ def build():
         "--hidden-import", "pygrabber.dshow_graph",
         "--hidden-import", "comtypes",
         "--hidden-import", "comtypes.client",
-        "--hidden-import", "pynput.keyboard._win32",
-        "--hidden-import", "pynput.mouse._win32",
     ]
+
+    # Safely exclude unused third-party and unused Qt6 modules
+    # NOTE: Do NOT exclude stdlib modules like unittest/pydoc/doctest because pyparsing/matplotlib (via mediapipe) import them.
+    excludes = [
+        "tkinter",
+        "pynput", "sklearn", "scipy",
+        "PySide6.QtNetwork",
+        "PySide6.QtSql", "PySide6.QtQml", "PySide6.QtQuick", "PySide6.QtMultimedia",
+        "PySide6.QtWebEngineCore", "PySide6.Qt3DCore", "PySide6.QtBluetooth",
+        "PySide6.QtPositioning", "PySide6.QtSensors", "PySide6.QtSerialPort",
+        "PySide6.QtWebSockets", "PySide6.QtPdf", "PySide6.QtPrintSupport", "PySide6.QtTest",
+    ]
+    exclude_args = []
+    for mod in excludes:
+        exclude_args.extend(["--exclude-module", mod])
 
     cmd = [
         sys.executable, "-m", "PyInstaller",
@@ -72,32 +85,27 @@ def build():
         "--noconfirm",
         "--clean",
         "--onedir",                # Faster startup and reliable for large AI models
-    ] + icon_arg + datas_args + package_collections + hidden_imports + [os.path.join(base_dir, "run.py")]
+        "--optimize", "1",
+    ] + icon_arg + datas_args + package_collections + hidden_imports + exclude_args + [os.path.join(base_dir, "run.py")]
 
     print("\nRunning PyInstaller...")
     print("Command:", " ".join(cmd))
     res = subprocess.run(cmd)
 
     if res.returncode == 0:
-        # Also copy drivers, models, config.json and assets directly to dist/Oculo root
-        # so they are easily accessible and user-editable
-        print("\nDeploying root resources to distribution folder...")
-        for folder in ["drivers", "models", "assests"]:
-            src_f = os.path.join(base_dir, folder)
-            dst_f = os.path.join(output_app_dir, folder)
-            if os.path.exists(src_f):
-                os.makedirs(dst_f, exist_ok=True)
-                for item in os.listdir(src_f):
-                    s = os.path.join(src_f, item)
-                    d = os.path.join(dst_f, item)
-                    if os.path.isfile(s):
-                        shutil.copy2(s, d)
-                    elif os.path.isdir(s):
-                        if os.path.exists(d):
-                            shutil.rmtree(d)
-                        shutil.copytree(s, d)
+        # Remove unused heavy Qt binaries/translations safely
+        internal_dir = os.path.join(output_app_dir, "_internal")
+        for rel_remove in [
+            os.path.join("PySide6", "opengl32sw.dll"),
+            os.path.join("PySide6", "translations"),
+        ]:
+            target_rm = os.path.join(internal_dir, rel_remove)
+            if os.path.isfile(target_rm):
+                os.remove(target_rm)
+            elif os.path.isdir(target_rm):
+                shutil.rmtree(target_rm, ignore_errors=True)
 
-        # Copy config.json to root
+        # Copy config.json to root for user editability (models/assets/drivers stay in _internal via paths.py)
         cfg_src = os.path.join(base_dir, "config.json")
         cfg_dst = os.path.join(output_app_dir, "config.json")
         if os.path.exists(cfg_src):
