@@ -1,0 +1,55 @@
+"""Release notes / changelog registry for Oculo (BYAcar).
+Shown automatically in a modal dialog whenever the application version changes.
+"""
+
+from typing import Dict, List, TypedDict
+
+
+class ReleaseNote(TypedDict):
+    title: str
+    date: str
+    highlights: List[str]
+
+
+CHANGELOG: Dict[str, ReleaseNote] = {
+    "1.1.0": {
+        "title": "Kısayollar, Ayna Düzeltmesi ve Arayüz Yenilemesi",
+        "date": "2026",
+        "highlights": [
+            "Oyun içi (ETS2/ATS) Merkezi Sıfırlama ve Durdur/Başlat kısayolları artık 100 Hz global dinleyici ile kesintisiz çalışır.",
+            "Sağ panele Kısayol Tuş Atamaları bölümü eklendi (listeden seçme veya tuşa basarak atama).",
+            "Ayna Görünümü açıkken kamera önizlemesindeki yazıların ters çıkması ve kafa takibinin ters dönmesi düzeltildi.",
+            "9 noktalı göz kalibrasyonu öncesi rehber ekranı eklendi ve kalibrasyon kararlılığı artırıldı.",
+            "Tüm alt kontrol butonları siyah-beyaz vektör ikonlarla yenilendi ve BYAcar sürüm sistemi eklendi.",
+        ],
+    },
+    "1.0.0": {
+        "title": "İlk Sürüm",
+        "date": "2026",
+        "highlights": [
+            "Opentrack gerektirmeyen doğrudan TrackIR / FreeTrack bellek (FT_SharedMem) entegrasyonu.",
+            "MediaPipe FaceLandmarker ile düşük gecikmeli baş ve göz bebeği takibi.",
+            "One Euro titreşim azaltma filtresi ve ETS2/ATS ayna bakışı için özelleştirilebilir eğri ayarları.",
+        ],
+    },
+}
+
+
+def get_release_note(version: str) -> ReleaseNote:
+    """Returns release notes for the given version, or a fallback for unlisted patch builds."""
+    if version in CHANGELOG:
+        return CHANGELOG[version]
+    # Fallback: match major.minor if patch isn't explicitly listed
+    parts = version.split(".")
+    if len(parts) >= 2:
+        prefix = f"{parts[0]}.{parts[1]}."
+        for ver_key, note in CHANGELOG.items():
+            if ver_key.startswith(prefix):
+                return note
+    return {
+        "title": f"Oculo v{version} Güncellemesi",
+        "date": "2026",
+        "highlights": [
+            "Performans, kararlılık ve takip hassasiyeti iyileştirmeleri yapıldı.",
+        ],
+    }

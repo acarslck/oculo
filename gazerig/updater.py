@@ -1,0 +1,121 @@
+"""Background update checker for Oculo (BYAcar).
+Supports both:
+1. Remote GitHub Releases API check (with certifi SSL context)
+2. Local live version file check (detects bump_version.py updates while app is running)
+"""
+
+import importlib
+import json
+import os
+import re
+import ssl
+import threading
+import urllib.request
+from typing import Callable, Optional, Tuple
+
+GITHUB_LATEST_RELEASE_API = "https://api.github.com/repos/acarslck/oculo/releases/latest"
+GITHUB_RELEASES_PAGE = "https://github.com/acarslck/oculo/releases/latest"
+_INIT_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "__init__.py")
+_VER_RE = re.compile(r'^__version__\s*=\s*["\']([^"\']+)["\']', re.MULTILINE)
+
+
+def parse_version(ver_str: str) -> Tuple[int, ...]:
+    """Converts a version string like 'v1.2.0' or '1.2.0' into a comparable int tuple."""
+    cleaned = ver_str.strip().lstrip("vV").split("-")[0]
+    parts = []
+    for p in cleaned.split("."):
+        try:
+            parts.append(int(p))
+        except ValueError:
+            parts.append(0)
+    return tuple(parts)
+
+
+def is_newer_version(remote_ver: str, local_ver: str) -> bool:
+    """Returns True if remote_ver is strictly newer than local_ver."""
+    return parse_version(remote_ver) > parse_version(local_ver)
+
+
+def read_disk_version() -> Optional[str]:
+    """Reads __version__ directly from gazerig/__init__.py on disk (bypasses module cache)."""
+    try:
+        with open(_INIT_PATH, "r", encoding="utf-8") as f:
+            match = _VER_RE.search(f.read())
+        return match.group(1).strip() if match else None
+    except Exception:
+        return None
+
+
+def _build_ssl_context() -> Optional[ssl.SSLContext]:
+    try:
+        import certifi
+        return ssl.create_default_context(cafile=certifi.where())
+    except Exception:
+        return None
+
+
+def check_local_update(
+    running_version: str,
+    on_update_found: Callable[[str, str, str], None],
+) -> bool:
+    """Checks if gazerig/__init__.py on disk was bumped to a newer version while running."""
+    disk_ver = read_disk_version()
+    if not disk_ver or not is_newer_version(disk_ver, running_version):
+        return False
+
+    try:
+        from . import changelog
+        importlib.reload(changelog)
+        note = changelog.get_release_note(disk_ver)
+        lines = [note["title"], ""] + [f"•  {item}" for item in note["highlights"]]
+        notes_text = "\n".join(lines)
+    except Exception:
+        notes_text = f"Oculo v{disk_ver} sürümüne güncellendi."
+
+    on_update_found(disk_ver, notes_text, "")
+    return True
+
+
+def check_for_updates_async(
+    current_version: str,
+    on_update_found: Callable[[str, str, str], None],
+    timeout: float = 4.0,
+) -> None:
+    """Checks GitHub Releases in a background thread (and local disk version first).
+    Calls on_update_found(new_version, release_notes, download_url) if a newer version exists.
+    """
+    if check_local_update(current_version, on_update_found):
+        return
+
+    def _worker():
+        try:
+            ctx = _build_ssl_context()
+            req = urllib.request.Request(
+                GITHUB_LATEST_RELEASE_API,
+                headers={"User-Agent": f"Oculo/{current_version}", "Accept": "application/vnd.github+json"},
+            )
+            with urllib.request.urlopen(req, timeout=timeout, context=ctx) as resp:
+                if resp.status != 200:
+                    return
+                data = json.loads(resp.read().decode("utf-8"))
+
+            tag = str(data.get("tag_name") or "").strip()
+            if not tag or not is_newer_version(tag, current_version):
+                return
+
+            notes = str(data.get("body") or "").strip()
+            html_url = str(data.get("html_url") or GITHUB_RELEASES_PAGE)
+            assets = data.get("assets") or []
+            download_url = html_url
+            for asset in assets:
+                name = str(asset.get("name") or "").lower()
+                if name.endswith(".exe") or name.endswith(".zip"):
+                    download_url = str(asset.get("browser_download_url") or html_url)
+                    break
+
+            on_update_found(tag.lstrip("vV"), notes, download_url)
+        except Exception:
+            pass
+
+    t = threading.Thread(target=_worker, daemon=True)
+    t.start()
