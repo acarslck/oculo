@@ -36,13 +36,14 @@ exe = EXE(
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
-    upx=True,
+    upx=False,
     console=False,
     disable_windowed_traceback=False,
     argv_emulation=False,
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
+    version='D:/Projeler/oculo/build/version_info.txt',
     icon=['D:/Projeler/oculo/assests/images/oculo_icon.ico'],
 )
 coll = COLLECT(
@@ -50,7 +51,7 @@ coll = COLLECT(
     a.binaries,
     a.datas,
     strip=False,
-    upx=True,
+    upx=False,
     upx_exclude=[],
     name='Oculo',
 )

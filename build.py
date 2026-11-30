@@ -8,6 +8,48 @@ import shutil
 import subprocess
 import sys
 
+def _write_version_file(base_dir: str, build_dir: str) -> str:
+    """Generates a Windows PE version resource file so Oculo.exe carries proper BYAcar metadata."""
+    from gazerig import __version__, __author__, __app_name__
+    parts = [int(p) for p in __version__.split(".")[:3]]
+    while len(parts) < 4:
+        parts.append(0)
+    ver_tuple = tuple(parts[:4])
+    os.makedirs(build_dir, exist_ok=True)
+    ver_path = os.path.join(build_dir, "version_info.txt")
+    content = f"""VSVersionInfo(
+  ffi=FixedFileInfo(
+    filevers={ver_tuple},
+    prodvers={ver_tuple},
+    mask=0x3f,
+    flags=0x0,
+    OS=0x40004,
+    fileType=0x1,
+    subtype=0x0,
+    date=(0, 0)
+  ),
+  kids=[
+    StringFileInfo([
+      StringTable('040904B0', [
+        StringStruct('CompanyName', '{__author__}'),
+        StringStruct('FileDescription', '{__app_name__} - ETS2/ATS Gaze & Head Tracker'),
+        StringStruct('FileVersion', '{__version__}'),
+        StringStruct('InternalName', '{__app_name__}'),
+        StringStruct('LegalCopyright', 'Copyright (c) 2026 {__author__}'),
+        StringStruct('OriginalFilename', 'Oculo.exe'),
+        StringStruct('ProductName', '{__app_name__}'),
+        StringStruct('ProductVersion', '{__version__}')
+      ])
+    ]),
+    VarFileInfo([VarStruct('Translation', [1033, 1200])])
+  ]
+)
+"""
+    with open(ver_path, "w", encoding="utf-8") as f:
+        f.write(content)
+    return ver_path
+
+
 def build():
     base_dir = os.path.dirname(os.path.abspath(__file__))
     dist_dir = os.path.join(base_dir, "dist")
@@ -78,6 +120,8 @@ def build():
     for mod in excludes:
         exclude_args.extend(["--exclude-module", mod])
 
+    version_file = _write_version_file(base_dir, build_dir)
+
     cmd = [
         sys.executable, "-m", "PyInstaller",
         "--name", "Oculo",
@@ -85,6 +129,8 @@ def build():
         "--noconfirm",
         "--clean",
         "--onedir",                # Faster startup and reliable for large AI models
+        "--noupx",                 # Avoid UPX compression (major Windows Defender false-positive trigger)
+        "--version-file", version_file,
         "--optimize", "1",
     ] + icon_arg + datas_args + package_collections + hidden_imports + exclude_args + [os.path.join(base_dir, "run.py")]
 
