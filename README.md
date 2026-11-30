@@ -49,47 +49,6 @@ Kamera karesinin yakalandığı andan oyun içi kameranın dönmesine kadar geç
 
 ---
 
-## 🛠️ Kurulum & Çalıştırma
-
-### Yöntem 1: Kaynak Koddan Çalıştırma (Geliştirici Modu)
-
-#### Gereksinimler:
-- Windows 10 veya Windows 11 (64-bit)
-- Python 3.10, 3.11 veya 3.12
-- Standart USB Webcam (30 veya 60 FPS)
-
-#### Adımlar:
-```powershell
-# 1. Projeyi klonlayın veya indirin
-git clone https://github.com/KULLANICI_ADINIZ/oculo.git
-cd oculo
-
-# 2. Sanal ortam (venv) oluşturun ve aktif edin
-python -m venv venv
-.\venv\Scripts\activate
-
-# 3. Bağımlılıkları yükleyin
-pip install -r requirements.txt
-
-# 4. Uygulamayı başlatın
-python run.py
-```
-
-### Yöntem 2: Konsol (Headless / Arka Plan) Modu
-Grafik arayüz çizim yükü olmadan sadece en saf ve en düşük gecikmeyle arka planda çalıştırmak için:
-```powershell
-python run.py --headless
-```
-
-### Yöntem 3: Tek Tıkla EXE Olarak Derleme
-Bağımsız, kurulumsuz `Oculo.exe` oluşturmak isterseniz:
-```powershell
-python build.py
-```
-*Derlenen çalıştırılabilir dosya `dist/Oculo.exe` konumunda hazır olacaktır.*
-
----
-
 ## 🚛 ETS2 & ATS Oyun Ayarları
 
 Oculo doğrudan TrackIR uyumlu çalıştığı için ek programa gerek yoktur:
