@@ -41,6 +41,22 @@ body {
   color: #60cdff;
 }
 
+.nav a.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: auto;
+  padding-left: 4px;
+  color: #f4f7fb;
+  font-weight: 700;
+}
+
+.nav .brand img {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+}
+
 .card {
   background: rgba(18, 28, 54, 0.92);
   border: 1px solid rgba(184, 196, 217, 0.16);
@@ -57,6 +73,11 @@ body {
 .hero img {
   border-radius: 21px;
   margin-bottom: 8px;
+}
+
+.hero img.hero-logo {
+  display: block;
+  margin: 0 auto 16px;
 }
 
 .eyebrow {
@@ -116,6 +137,24 @@ code {
 .button.secondary {
   background: #283754;
   border: 1px solid #43577a;
+}
+
+.site-footer {
+  padding: 28px 12px 0;
+  color: #9eacc2;
+  font-size: 0.9rem;
+  line-height: 1.8;
+  text-align: center;
+}
+
+.site-footer a {
+  color: #b9c7dc;
+  text-decoration: none;
+}
+
+.site-footer a:hover {
+  color: #60cdff;
+  text-decoration: underline;
 }
 
 @media (max-width: 600px) {
