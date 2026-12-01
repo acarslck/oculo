@@ -86,8 +86,8 @@ Oculo doğrudan TrackIR uyumlu çalıştığı için ek programa gerek yoktur:
 
 ## Yasal Sayfalar
 
-- [Gizlilik Bildirimi](https://acarslck.github.io/oculo/privacy.html)
-- [Kullanım Koşulları](https://acarslck.github.io/oculo/terms.html)
+- [Gizlilik Bildirimi](docs/privacy.html)
+- [Kullanım Koşulları](docs/terms.html)
 
 ## 📜 Lisans & Teşekkür
 Bu proje açık kaynaklıdır ve topluluk kullanımına açıktır.  
