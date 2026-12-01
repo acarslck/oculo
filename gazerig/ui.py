@@ -1315,6 +1315,13 @@ class MainWindow(QMainWindow):
         hotkey_row.addWidget(self.btn_hk_tog_capture)
         hotkey_v.addLayout(hotkey_row)
 
+        lbl_hotkey_admin_note = QLabel(
+            "Yönetici olarak çalıştırılan oyunlarda kısayolların sorunsuz çalışabilmesi için <b>Oculo</b>'yu da yönetici olarak çalıştırmanız gerekir."
+        )
+        lbl_hotkey_admin_note.setWordWrap(True)
+        lbl_hotkey_admin_note.setStyleSheet("color: #ffff00; font-size: 9pt;")
+        hotkey_v.addWidget(lbl_hotkey_admin_note)
+
         # Key capture status label (hidden when idle so box stays minimal)
         self.lbl_capture_status = QLabel("")
         self.lbl_capture_status.setStyleSheet("color: #fbbf24; font-size: 8.5pt; font-style: italic;")
