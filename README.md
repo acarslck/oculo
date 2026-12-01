@@ -1,5 +1,5 @@
 # Oculo 👁️🚛
-**Yapay Zeka Destekli, Düşük Gecikmeli Web Kamerası Göz ve Baş Takip Sistemi**  
+**Düşük Gecikmeli Web Kamerası Göz ve Baş Takip Sistemi**  
 *Euro Truck Simulator 2 (ETS2), American Truck Simulator (ATS) ve Simülasyon Oyunları İçin Doğrudan Donanımsız Kafa Takibi*
 
 <p align="center">
