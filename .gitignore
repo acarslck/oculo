@@ -11,6 +11,16 @@ __pycache__/
 build/
 dist/
 
+# MSIX Packaging Outputs
+*.msix
+*.msixbundle
+*.msixupload
+*.appx
+*.appxbundle
+*.appxupload
+MSIXPackage/
+verify-msix/
+
 # Runtime / User-Specific Files
 calibration_profile.json
 *.log
