@@ -3,36 +3,53 @@
   font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   background: #080e20;
   color: #f4f7fb;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
 }
 
 * { box-sizing: border-box; }
 
+html {
+  min-width: 320px;
+  scroll-behavior: smooth;
+}
+
 body {
   margin: 0;
   min-height: 100vh;
+  min-height: 100svh;
   background:
-    radial-gradient(circle at top right, rgba(96, 205, 255, 0.12), transparent 28rem),
-    linear-gradient(145deg, #0d1731, #080e20 75%);
+    radial-gradient(ellipse at 85% 0, rgba(96, 205, 255, 0.12), transparent 34rem),
+    #080e20;
 }
 
 .container {
-  width: min(860px, calc(100% - 32px));
+  display: flex;
+  flex-direction: column;
+  width: min(900px, calc(100% - 40px));
+  min-height: 100vh;
+  min-height: 100svh;
   margin: 0 auto;
-  padding: 32px 0 64px;
+  padding: 20px 0 18px;
 }
 
 .nav {
   display: flex;
-  gap: 8px;
-  margin-bottom: 16px;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 18px;
   flex-wrap: wrap;
 }
 
 .nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
   color: #b9c7dc;
   text-decoration: none;
   padding: 8px 12px;
   border-radius: 8px;
+  transition: background-color 140ms ease, color 140ms ease;
 }
 
 .nav a:hover,
@@ -41,9 +58,14 @@ body {
   color: #60cdff;
 }
 
+.nav a:focus-visible,
+.button:focus-visible,
+.site-footer a:focus-visible {
+  outline: 2px solid #60cdff;
+  outline-offset: 3px;
+}
+
 .nav a.brand {
-  display: inline-flex;
-  align-items: center;
   gap: 8px;
   margin-right: auto;
   padding-left: 4px;
@@ -55,32 +77,42 @@ body {
   width: 30px;
   height: 30px;
   border-radius: 8px;
+  object-fit: cover;
 }
 
 .card {
-  background: rgba(18, 28, 54, 0.92);
-  border: 1px solid rgba(184, 196, 217, 0.16);
-  border-radius: 18px;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
-  padding: 38px;
+  background: linear-gradient(145deg, rgba(20, 33, 63, 0.96), rgba(15, 25, 49, 0.96));
+  border: 1px solid rgba(184, 196, 217, 0.14);
+  border-radius: 16px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2);
+  padding: clamp(24px, 5vw, 44px);
 }
 
 .hero {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 340px;
   text-align: center;
-  margin-top: 10vh;
 }
 
 .hero img {
-  border-radius: 21px;
-  margin-bottom: 8px;
+  border-radius: 20%;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.24);
 }
 
 .hero img.hero-logo {
   display: block;
-  margin: 0 auto 16px;
+  width: 96px;
+  height: 96px;
+  margin: 0 auto 18px;
+  object-fit: cover;
 }
 
 .eyebrow {
+  margin: 0 0 8px;
   color: #60cdff;
   font-weight: 700;
   letter-spacing: 0.03em;
@@ -88,15 +120,16 @@ body {
 }
 
 h1 {
-  margin: 8px 0 16px;
+  margin: 4px 0 12px;
   font-size: clamp(2rem, 6vw, 3.25rem);
   line-height: 1.05;
 }
 
 h2 {
-  margin-top: 32px;
+  margin: 30px 0 10px;
   color: #60cdff;
   font-size: 1.15rem;
+  line-height: 1.35;
 }
 
 p, li {
@@ -104,8 +137,18 @@ p, li {
   line-height: 1.65;
 }
 
+.card > p,
+.card li {
+  max-width: 74ch;
+}
+
+.card > p {
+  margin: 0 0 14px;
+}
+
 ul {
   padding-left: 22px;
+  margin: 10px 0 18px;
 }
 
 a {
@@ -119,9 +162,9 @@ code {
 .links {
   display: flex;
   justify-content: center;
-  gap: 12px;
+  gap: 10px;
   flex-wrap: wrap;
-  margin-top: 24px;
+  margin-top: 18px;
 }
 
 .button {
@@ -129,9 +172,15 @@ code {
   background: #0078d4;
   color: white;
   border-radius: 8px;
-  padding: 11px 16px;
+  padding: 12px 17px;
   text-decoration: none;
   font-weight: 700;
+  transition: background-color 140ms ease, transform 140ms ease;
+}
+
+.button:hover {
+  background: #1689df;
+  transform: translateY(-1px);
 }
 
 .button.secondary {
@@ -139,8 +188,13 @@ code {
   border: 1px solid #43577a;
 }
 
+.button.secondary:hover {
+  background: #354866;
+}
+
 .site-footer {
-  padding: 28px 12px 0;
+  margin-top: auto;
+  padding: 22px 12px 2px;
   color: #9eacc2;
   font-size: 0.9rem;
   line-height: 1.8;
@@ -159,8 +213,46 @@ code {
 
 @media (max-width: 600px) {
   .container {
-    width: min(100% - 20px, 860px);
-    padding-top: 18px;
+    width: calc(100% - 28px);
+    padding: 12px 0 14px;
   }
-  .card { padding: 24px 20px; }
+
+  .nav {
+    gap: 4px;
+    margin-bottom: 12px;
+  }
+
+  .nav a {
+    min-height: 38px;
+    padding: 7px 9px;
+    font-size: 0.92rem;
+  }
+
+  .nav a.brand {
+    flex-basis: 100%;
+    margin-bottom: 2px;
+  }
+
+  .hero {
+    min-height: 320px;
+  }
+
+  .card {
+    padding: 24px 20px;
+    border-radius: 13px;
+  }
+
+  .site-footer {
+    padding: 18px 4px 0;
+    font-size: 0.82rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
 }
