@@ -129,6 +129,7 @@ def build():
         exclude_args.extend(["--exclude-module", mod])
 
     version_file = _write_version_file(base_dir, build_dir)
+    manifest_path = os.path.join(base_dir, "Oculo.manifest")
 
     cmd = [
         sys.executable, "-m", "PyInstaller",
@@ -139,6 +140,7 @@ def build():
         "--onedir",                # Faster startup and reliable for large AI models
         "--noupx",                 # Avoid UPX compression (major Windows Defender false-positive trigger)
         "--version-file", version_file,
+        "--manifest", manifest_path,
         "--optimize", "1",
     ] + icon_arg + datas_args + package_collections + hidden_imports + exclude_args + [os.path.join(base_dir, "run.py")]
 

@@ -47,6 +47,7 @@ exe = EXE(
     entitlements_file=None,
     version='D:/Projeler/oculo/build/version_info.txt',
     icon=['D:/Projeler/oculo/assests/images/oculo_icon.ico'],
+    manifest='D:/Projeler/oculo/Oculo.manifest',
 )
 coll = COLLECT(
     exe,
