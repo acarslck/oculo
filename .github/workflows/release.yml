@@ -1,0 +1,53 @@
+name: Build & Release Oculo (Windows)
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-release:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies & PyInstaller
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+
+      - name: Read version
+        id: ver
+        shell: pwsh
+        run: |
+          $v = python -c "from gazerig import __version__; print(__version__)"
+          echo "version=$v" >> $env:GITHUB_OUTPUT
+
+      - name: Build Oculo standalone EXE
+        run: python build.py
+
+      - name: Package Oculo ZIP
+        shell: pwsh
+        run: |
+          $ver = "${{ steps.ver.outputs.version }}"
+          Compress-Archive -Path "dist\Oculo\*" -DestinationPath "Oculo-v$ver-win64.zip" -Force
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.ver.outputs.version }}
+          name: Oculo v${{ steps.ver.outputs.version }}
+          generate_release_notes: true
+          files: Oculo-v${{ steps.ver.outputs.version }}-win64.zip
