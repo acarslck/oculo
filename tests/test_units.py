@@ -11,12 +11,14 @@ import os
 import struct
 import tempfile
 import unittest
+from unittest.mock import patch
 import numpy as np
 
 from gazerig.config import AppConfig, save_config, load_config
 from gazerig.output import UDPOutput
 from gazerig.filters import OneEuroFilter, PoseProcessor, LatencyTracker
 from gazerig.calibration import PolynomialRidgeModel, CalibrationManager
+from gazerig.tracker import GazeTracker
 
 
 class TestOculoCore(unittest.TestCase):
@@ -107,6 +109,45 @@ class TestOculoCore(unittest.TestCase):
         finally:
             if os.path.exists(tmp_path):
                 os.remove(tmp_path)
+
+    def test_missing_face_model_downloads_to_fallback_path(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            fallback_path = os.path.join(temp_dir, "models", "face_landmarker.task")
+            tracker = GazeTracker.__new__(GazeTracker)
+            tracker.model_path = os.path.join(temp_dir, "_internal", "models", "face_landmarker.task")
+
+            def download(_url, destination):
+                os.makedirs(os.path.dirname(destination), exist_ok=True)
+                with open(destination, "wb") as model:
+                    model.write(b"model")
+                return destination, None
+
+            with patch("gazerig.tracker.get_model_path", return_value=fallback_path):
+                with patch("gazerig.tracker.urllib.request.urlretrieve", side_effect=download):
+                    self.assertEqual(tracker._ensure_model_exists(), fallback_path)
+
+            with open(fallback_path, "rb") as model:
+                self.assertEqual(model.read(), b"model")
+
+    def test_non_ascii_model_path_uses_ascii_temporary_copy(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            source_dir = os.path.join(temp_dir, "Masaüstü")
+            os.makedirs(source_dir)
+            source_path = os.path.join(source_dir, "face_landmarker.task")
+            with open(source_path, "wb") as model:
+                model.write(b"model")
+
+            tracker = GazeTracker.__new__(GazeTracker)
+            tracker._model_temp_dir = None
+            mediapipe_path = tracker._get_mediapipe_model_path(source_path)
+
+            try:
+                self.assertTrue(mediapipe_path.isascii())
+                with open(mediapipe_path, "rb") as model:
+                    self.assertEqual(model.read(), b"model")
+            finally:
+                tracker._cleanup_temp_model()
+            self.assertIsNone(tracker._model_temp_dir)
 
 
 if __name__ == "__main__":

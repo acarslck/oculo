@@ -12,7 +12,9 @@ Performs:
 
 import math
 import os
+import shutil
 import sys
+import tempfile
 import time
 import traceback
 import urllib.request
@@ -81,6 +83,7 @@ class GazeTracker:
         self._landmarker = None
         self._mp = None
         self._init_error = ""
+        self._model_temp_dir: Optional[str] = None
         self._init_landmarker()
 
         # Calibration model hook (callable or None)
@@ -107,21 +110,64 @@ class GazeTracker:
         self._last_timestamp_ms: int = 0
 
     def _ensure_model_exists(self) -> str:
-        if not os.path.exists(self.model_path):
-            # Try finding via resolve_resource
-            found = get_model_path()
-            if os.path.exists(found):
-                self.model_path = found
-                return self.model_path
+        if os.path.isfile(self.model_path) and os.path.getsize(self.model_path) > 0:
+            return self.model_path
 
-            os.makedirs(os.path.dirname(self.model_path), exist_ok=True)
-            print(f"[Tracker] Model not found at {self.model_path}. Downloading from Google...")
-            try:
-                urllib.request.urlretrieve(MODEL_URL, self.model_path)
-                print(f"[Tracker] Model downloaded ({os.path.getsize(self.model_path)} bytes).")
-            except Exception as e:
-                print(f"[Tracker] Failed downloading model: {e}")
+        # A bundled path can be missing in incomplete/older distributions. Use the
+        # application directory instead of trying to write into PyInstaller's _internal.
+        fallback = get_model_path()
+        if os.path.isfile(fallback) and os.path.getsize(fallback) > 0:
+            self.model_path = fallback
+            return self.model_path
+        self.model_path = fallback
+
+        os.makedirs(os.path.dirname(self.model_path), exist_ok=True)
+        temporary_path = self.model_path + ".download"
+        print(f"[Tracker] Model not found at {self.model_path}. Downloading from Google...")
+        try:
+            urllib.request.urlretrieve(MODEL_URL, temporary_path)
+            if not os.path.isfile(temporary_path) or os.path.getsize(temporary_path) == 0:
+                raise OSError("Downloaded model file is empty.")
+            os.replace(temporary_path, self.model_path)
+            print(f"[Tracker] Model downloaded ({os.path.getsize(self.model_path)} bytes).")
+        except Exception as e:
+            if os.path.exists(temporary_path):
+                try:
+                    os.remove(temporary_path)
+                except FileNotFoundError:
+                    pass
+            raise RuntimeError(
+                f"Face Landmarker model is missing and could not be downloaded. "
+                f"Check your internet connection and place face_landmarker.task at "
+                f"{self.model_path}. Download error: {e}"
+            ) from e
         return self.model_path
+
+    def _get_mediapipe_model_path(self, model_file: str) -> str:
+        if model_file.isascii():
+            return model_file
+
+        temp_dir = tempfile.mkdtemp(prefix="oculo-")
+        if not temp_dir.isascii():
+            os.rmdir(temp_dir)
+            raise RuntimeError(
+                f"MediaPipe cannot load a model from a path containing non-ASCII characters, "
+                f"and the temporary directory path is also non-ASCII: {temp_dir}"
+            )
+
+        try:
+            temp_model = os.path.join(temp_dir, "face_landmarker.task")
+            shutil.copyfile(model_file, temp_model)
+            self._model_temp_dir = temp_dir
+            return temp_model
+        except Exception:
+            shutil.rmtree(temp_dir, ignore_errors=True)
+            raise
+
+    def _cleanup_temp_model(self) -> None:
+        if self._model_temp_dir:
+            shutil.rmtree(self._model_temp_dir, ignore_errors=True)
+            self._model_temp_dir = None
 
     def _init_landmarker(self) -> None:
         """Initializes modern MediaPipe FaceLandmarker with iris points."""
@@ -130,6 +176,7 @@ class GazeTracker:
             from mediapipe.tasks.python import vision, BaseOptions
 
             model_file = self._ensure_model_exists()
+            model_file = self._get_mediapipe_model_path(model_file)
             options = vision.FaceLandmarkerOptions(
                 base_options=BaseOptions(model_asset_path=model_file),
                 running_mode=vision.RunningMode.VIDEO,
@@ -147,6 +194,7 @@ class GazeTracker:
         except Exception as e:
             err_msg = traceback.format_exc()
             self._init_error = str(e)
+            self._cleanup_temp_model()
             print(f"[Tracker] Error initializing MediaPipe FaceLandmarker:\n{err_msg}")
             try:
                 log_file = os.path.join(get_base_dir(), "oculo_error.log")
@@ -469,3 +517,4 @@ class GazeTracker:
             except Exception:
                 pass
             self._landmarker = None
+        self._cleanup_temp_model()

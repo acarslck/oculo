@@ -76,6 +76,12 @@ def build():
         ("config.json", "."),
     ]
 
+    model_path = os.path.join(base_dir, "models", "face_landmarker.task")
+    if not os.path.isfile(model_path) or os.path.getsize(model_path) == 0:
+        raise FileNotFoundError(
+            f"Required MediaPipe model is missing or empty: {model_path}"
+        )
+
     datas_args = []
     for src, dst in add_data:
         src_path = os.path.join(base_dir, src)
@@ -141,6 +147,15 @@ def build():
     res = subprocess.run(cmd)
 
     if res.returncode == 0:
+        bundled_model_paths = [
+            os.path.join(output_app_dir, "models", "face_landmarker.task"),
+            os.path.join(output_app_dir, "_internal", "models", "face_landmarker.task"),
+        ]
+        if not any(os.path.isfile(path) and os.path.getsize(path) > 0 for path in bundled_model_paths):
+            raise FileNotFoundError(
+                "Build completed but face_landmarker.task was not included in the output."
+            )
+
         # Remove unused heavy Qt binaries/translations safely
         internal_dir = os.path.join(output_app_dir, "_internal")
         for rel_remove in [
