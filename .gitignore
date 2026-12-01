@@ -16,6 +16,7 @@ calibration_profile.json
 *.log
 
 # IDE / OS
+.github/
 .vscode/
 .idea/
 .DS_Store
