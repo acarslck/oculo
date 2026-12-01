@@ -172,6 +172,22 @@ def run_gui(config) -> None:
             app.setWindowIcon(app_icon)
             break
 
+    # Blocking startup update check: if a newer version exists, show ONLY the update modal and exit
+    from . import __version__
+    from .updater import check_for_updates_sync
+    update_info = check_for_updates_sync(__version__, timeout=5.0)
+    if update_info is not None:
+        from .ui import UpdateAvailableDialog
+        new_ver, rel_notes, dl_url = update_info
+        upd_dialog = UpdateAvailableDialog(
+            new_version=new_ver,
+            release_notes=rel_notes,
+            download_url=dl_url,
+            mandatory=True,
+        )
+        upd_dialog.exec()
+        sys.exit(0)
+
     # Show Privacy & Terms Onboarding Dialog before camera starts
     if not getattr(config, "privacy_notice_acknowledged", False):
         from .ui import PrivacyNoticeDialog
@@ -181,7 +197,6 @@ def run_gui(config) -> None:
             sys.exit(0)
 
     # Show What's New Modal if a new version was installed/updated
-    from . import __version__
     if getattr(config, "last_seen_version", "") != __version__:
         from .ui import WhatsNewDialog
         whats_new = WhatsNewDialog(config=config)

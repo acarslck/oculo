@@ -594,8 +594,8 @@ class WhatsNewDialog(QDialog):
 
 
 class UpdateAvailableDialog(QDialog):
-    """Modal shown live while app is running when a newer release is published."""
-    def __init__(self, new_version: str, release_notes: str, download_url: str, parent=None):
+    """Modal shown live while app is running or at startup when a newer release is published."""
+    def __init__(self, new_version: str, release_notes: str, download_url: str, parent=None, mandatory: bool = False):
         super().__init__(parent)
         self._new_version = new_version
         self._download_url = download_url
@@ -657,7 +657,7 @@ class UpdateAvailableDialog(QDialog):
 
         btns = QHBoxLayout()
         btns.addStretch()
-        btn_later = QPushButton("Daha Sonra")
+        btn_later = QPushButton("Kapat" if mandatory else "Daha Sonra")
         btn_later.setObjectName("btnSecondary")
         btn_later.setMinimumHeight(34)
         btn_later.setCursor(Qt.PointingHandCursor)
@@ -741,7 +741,7 @@ class MainWindow(QMainWindow):
         self._running_version = __version__
         self._notified_update_version = ""
         self.signal_update_available.connect(self._on_update_available)
-        QTimer.singleShot(3000, self._check_updates_background)
+        QTimer.singleShot(1500, self._check_updates_background)
         self.local_update_timer = QTimer(self)
         self.local_update_timer.timeout.connect(self._check_local_update_tick)
         self.local_update_timer.start(5000)

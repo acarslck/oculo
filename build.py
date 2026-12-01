@@ -92,6 +92,7 @@ def build():
         "--collect-all", "mediapipe",
         "--copy-metadata", "mediapipe",
         "--collect-all", "pygrabber",
+        "--collect-data", "certifi",
     ]
 
     hidden_imports = [
@@ -103,6 +104,7 @@ def build():
         "--hidden-import", "pygrabber.dshow_graph",
         "--hidden-import", "comtypes",
         "--hidden-import", "comtypes.client",
+        "--hidden-import", "certifi",
     ]
 
     # Safely exclude unused third-party and unused Qt6 modules

@@ -1,10 +1,12 @@
 # -*- mode: python ; coding: utf-8 -*-
+from PyInstaller.utils.hooks import collect_data_files
 from PyInstaller.utils.hooks import collect_all
 from PyInstaller.utils.hooks import copy_metadata
 
 datas = [('D:/Projeler/oculo/models/face_landmarker.task', 'models'), ('D:/Projeler/oculo/drivers/NPClient64.dll', 'drivers'), ('D:/Projeler/oculo/drivers/NPClient.dll', 'drivers'), ('D:/Projeler/oculo/assests/images', 'assests/images'), ('D:/Projeler/oculo/config.json', '.')]
 binaries = []
-hiddenimports = ['mediapipe', 'mediapipe.tasks', 'mediapipe.tasks.python', 'mediapipe.tasks.python.vision', 'pygrabber', 'pygrabber.dshow_graph', 'comtypes', 'comtypes.client']
+hiddenimports = ['mediapipe', 'mediapipe.tasks', 'mediapipe.tasks.python', 'mediapipe.tasks.python.vision', 'pygrabber', 'pygrabber.dshow_graph', 'comtypes', 'comtypes.client', 'certifi']
+datas += collect_data_files('certifi')
 datas += copy_metadata('mediapipe')
 tmp_ret = collect_all('mediapipe')
 datas += tmp_ret[0]; binaries += tmp_ret[1]; hiddenimports += tmp_ret[2]
