@@ -55,10 +55,7 @@ Oculo doğrudan TrackIR uyumlu çalıştığı için ek programa gerek yoktur:
 
 1. **Oculo**'yu çalıştırın ve kameranızın yüzünüzü gördüğünden emin olun.
 2. **Euro Truck Simulator 2** veya **American Truck Simulator**'ı başlatın.
-3. Oyun içinde **Seçenekler (Options) -> Oynanış (Gameplay)** menüsüne girin.
-4. **Kabin İçi Kamera / Kafa Takibi (Head Tracking)** bölümünden:
-   - **Kafa Takibini Etkinleştir (Enable Head Tracking):** Açık (İşaretli) yapın.
-5. İsteğe bağlı olarak **Tuşlar ve Düğmeler** menüsünden *"Kafa Takibi Merkezle"* fonksiyonuna klavyenizden `F9` veya direksiyonunuzdan bir tuş atayabilirsiniz.
+3. İsteğe bağlı olarak **Tuşlar ve Düğmeler** menüsünden *"Kafa Takibi Merkezle"* fonksiyonuna klavyenizden `F9` veya direksiyonunuzdan bir tuş atayabilirsiniz.
 
 > **💡 TruckersMP Uyumluluğu:** Oculo oyun dosyalarını veya oyun belleğini (RAM) modifiye etmez; işletim sisteminde donanımsal bir joystick/TrackIR cihazı gibi görünür. Çok oyunculu modlarda güvenle kullanılabilir.
 
@@ -84,27 +81,6 @@ Oculo doğrudan TrackIR uyumlu çalıştığı için ek programa gerek yoktur:
 2. **Aydınlatma:** Yüzünüzün önden dengeli ışık almasını sağlayın. Arkadan gelen güçlü ışık kaynakları (örneğin gündüz açık pencere) silüet oluşturabilir.
 3. **Gözlük Kullanımı:** Yansıma önleyici camlar mükemmel çalışır. Parlama olursa monitör parlaklığını bir miktar kısmak iris tespitini güçlendirir.
 4. **Telefonu Kamera Olarak Kullanma:** Web kameranız yoksa *DroidCam*, *Iriun Webcam* veya *Camo* ile telefonunuzu kabloyla 60 FPS webcam olarak kullanabilirsiniz.
-
----
-
-## 📂 Proje Yapısı
-
-```
-oculo/
-├── gazerig/
-│   ├── camera.py        # Kuyruksuz, DirectShow düşük gecikmeli kamera yakalama thread'i
-│   ├── tracker.py       # 10 noktalı solvePnP, iris oranı, EAR kırpma koruması, dinamik sönümleme
-│   ├── output.py        # Doğrudan TrackIR/FreeTrack Windows paylaşımlı bellek (FT_SharedMem) sürücüsü
-│   ├── filters.py       # 1 Euro Adaptif Filtre, ölü bölge ve non-lineer hassasiyet eğrileri
-│   ├── calibration.py   # 9 noktalı Ridge regresyonlu ekran kalibrasyonu
-│   ├── ui.py            # Windows 11 Fluent Dark PySide6 kontrol paneli
-│   ├── config.py        # config.json ayar yönetimi ve profilleme
-│   └── main.py          # GUI ve Headless CLI başlatıcıları
-├── assests/images/      # Uygulama ikonları ve SVG arayüz bileşenleri
-├── run.py               # Hızlı başlatıcı (otomatik venv algılamalı)
-├── build.py             # Tek tıkla bağımsız PyInstaller EXE derleyici
-└── requirements.txt     # Python bağımlılıkları
-```
 
 ---
 
