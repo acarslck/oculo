@@ -25,6 +25,13 @@ verify-msix/
 calibration_profile.json
 *.log
 
+# Optional helper scripts
+minimal_pipeline.py
+build_exe.bat
+bump_version.py
+release.py
+release.bat
+
 # IDE / OS
 .vscode/
 .idea/
