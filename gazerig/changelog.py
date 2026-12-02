@@ -12,6 +12,14 @@ class ReleaseNote(TypedDict):
 
 
 CHANGELOG: Dict[str, ReleaseNote] = {
+    "1.5.22": {
+        "title": "Direksiyon Üzerinden Kısayol Atama",
+        "date": "2026",
+        "highlights": [
+            "Merkezi sıfırlama ve takibi durdur/başlat kısayolları artık direksiyon üzerindeki düğmelere atanabilir.",
+            "Sürüm güncellemesiyle birlikte yapılan yenilikler uygulama açılışındaki sürüm notlarında gösterilir.",
+        ],
+    },
     "1.1.0": {
         "title": "Kısayollar, Ayna Düzeltmesi ve Arayüz Yenilemesi",
         "date": "2026",

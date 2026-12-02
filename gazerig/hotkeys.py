@@ -5,9 +5,48 @@ Supports custom key assignment, interactive key capture, and multi-threaded poll
 """
 
 import ctypes
+import re
 import threading
 import time
 from typing import Callable, Dict, Optional, Tuple
+
+
+_WHEEL_BINDING_RE = re.compile(r"^Direksiyon (\d+) - Tuş (\d+)$", re.IGNORECASE)
+_JOY_RETURNBUTTONS = 0x80
+_JOY_BUTTON_COUNT = 32
+
+
+class _JoyInfoEx(ctypes.Structure):
+    _fields_ = [
+        ("dwSize", ctypes.c_uint32),
+        ("dwFlags", ctypes.c_uint32),
+        ("dwXpos", ctypes.c_uint32),
+        ("dwYpos", ctypes.c_uint32),
+        ("dwZpos", ctypes.c_uint32),
+        ("dwRpos", ctypes.c_uint32),
+        ("dwUpos", ctypes.c_uint32),
+        ("dwVpos", ctypes.c_uint32),
+        ("dwButtons", ctypes.c_uint32),
+        ("dwButtonNumber", ctypes.c_uint32),
+        ("dwPOV", ctypes.c_uint32),
+        ("dwReserved1", ctypes.c_uint32),
+        ("dwReserved2", ctypes.c_uint32),
+    ]
+
+
+def _parse_wheel_binding(binding: str) -> Optional[Tuple[int, int]]:
+    """Returns the zero-based joystick and button indexes for a wheel binding."""
+    match = _WHEEL_BINDING_RE.fullmatch(binding.strip())
+    if not match:
+        return None
+    device_index, button_index = int(match.group(1)) - 1, int(match.group(2)) - 1
+    if device_index < 0 or button_index < 0 or button_index >= _JOY_BUTTON_COUNT:
+        return None
+    return device_index, button_index
+
+
+def _wheel_binding_name(device_index: int, button_index: int) -> str:
+    return f"Direksiyon {device_index + 1} - Tuş {button_index + 1}"
 
 
 # Comprehensive mapping of user-friendly key names to Windows Virtual Key (VK) codes
@@ -125,17 +164,26 @@ class GlobalHotkeyManager:
             print(f"[Hotkeys] Warning configuring user32: {e}")
             self._user32 = None
 
+        try:
+            self._winmm = ctypes.windll.winmm
+            self._winmm.joyGetNumDevs.restype = ctypes.c_uint
+            self._winmm.joyGetPosEx.argtypes = [ctypes.c_uint, ctypes.POINTER(_JoyInfoEx)]
+            self._winmm.joyGetPosEx.restype = ctypes.c_uint
+        except Exception as e:
+            print(f"[Hotkeys] Warning configuring joystick input: {e}")
+            self._winmm = None
+
     def set_recenter_key(self, key_name: str) -> None:
         """Dynamically updates the recenter hotkey."""
         self.recenter_key_name = key_name
         self.recenter_vk = key_name_to_vk(key_name, 0x78)
-        print(f"[Hotkeys] Recenter key bound to {self.recenter_key_name} (VK: 0x{self.recenter_vk:02X})")
+        print(f"[Hotkeys] Recenter key bound to {self.recenter_key_name}")
 
     def set_toggle_key(self, key_name: str) -> None:
         """Dynamically updates the toggle tracking hotkey."""
         self.toggle_key_name = key_name
         self.toggle_vk = key_name_to_vk(key_name, 0x79)
-        print(f"[Hotkeys] Toggle key bound to {self.toggle_key_name} (VK: 0x{self.toggle_vk:02X})")
+        print(f"[Hotkeys] Toggle key bound to {self.toggle_key_name}")
 
     def start_capture_mode(self, callback: Callable[[str], None]) -> None:
         """Starts single-key listening to detect whatever key the user presses next."""
@@ -146,6 +194,30 @@ class GlobalHotkeyManager:
         """Cancels single-key listening."""
         self._capture_active = False
         self._capture_callback = None
+
+    def _wheel_button_down(self, device_index: int, button_index: int) -> bool:
+        if self._winmm is None:
+            return False
+        info = _JoyInfoEx()
+        info.dwSize = ctypes.sizeof(_JoyInfoEx)
+        info.dwFlags = _JOY_RETURNBUTTONS
+        if self._winmm.joyGetPosEx(device_index, ctypes.byref(info)) != 0:
+            return False
+        return bool(info.dwButtons & (1 << button_index))
+
+    def _find_pressed_wheel_button(self) -> Optional[str]:
+        if self._winmm is None:
+            return None
+        for device_index in range(self._winmm.joyGetNumDevs()):
+            info = _JoyInfoEx()
+            info.dwSize = ctypes.sizeof(_JoyInfoEx)
+            info.dwFlags = _JOY_RETURNBUTTONS
+            if self._winmm.joyGetPosEx(device_index, ctypes.byref(info)) != 0:
+                continue
+            for button_index in range(_JOY_BUTTON_COUNT):
+                if info.dwButtons & (1 << button_index):
+                    return _wheel_binding_name(device_index, button_index)
+        return None
 
     def start(self) -> None:
         """Starts the background 100 Hz hotkey poller."""
@@ -183,6 +255,9 @@ class GlobalHotkeyManager:
                             detected_name = name
                             break
 
+                    if detected_name is None:
+                        detected_name = self._find_pressed_wheel_button()
+
                     if detected_name:
                         cb = self._capture_callback
                         self._capture_active = False
@@ -196,9 +271,14 @@ class GlobalHotkeyManager:
                     continue
 
                 # 2. Recenter Key Check
-                rec_state = user32.GetAsyncKeyState(self.recenter_vk)
-                rec_is_down = bool(rec_state & 0x8000)
-                rec_was_pressed = bool(rec_state & 0x0001)
+                rec_wheel = _parse_wheel_binding(self.recenter_key_name)
+                if rec_wheel:
+                    rec_is_down = self._wheel_button_down(*rec_wheel)
+                    rec_was_pressed = False
+                else:
+                    rec_state = user32.GetAsyncKeyState(self.recenter_vk)
+                    rec_is_down = bool(rec_state & 0x8000)
+                    rec_was_pressed = bool(rec_state & 0x0001)
 
                 if (rec_is_down or rec_was_pressed) and not prev_recenter_down:
                     if self.on_recenter:
@@ -207,9 +287,14 @@ class GlobalHotkeyManager:
                 prev_recenter_down = rec_is_down
 
                 # 3. Toggle Tracking Key Check
-                tog_state = user32.GetAsyncKeyState(self.toggle_vk)
-                tog_is_down = bool(tog_state & 0x8000)
-                tog_was_pressed = bool(tog_state & 0x0001)
+                tog_wheel = _parse_wheel_binding(self.toggle_key_name)
+                if tog_wheel:
+                    tog_is_down = self._wheel_button_down(*tog_wheel)
+                    tog_was_pressed = False
+                else:
+                    tog_state = user32.GetAsyncKeyState(self.toggle_vk)
+                    tog_is_down = bool(tog_state & 0x8000)
+                    tog_was_pressed = bool(tog_state & 0x0001)
 
                 if (tog_is_down or tog_was_pressed) and not prev_toggle_down:
                     if self.on_toggle:

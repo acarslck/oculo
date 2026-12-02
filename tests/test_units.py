@@ -7,6 +7,7 @@ Verifies:
 5. Config file save and load cycle
 """
 
+import ctypes
 import os
 import struct
 import tempfile
@@ -19,6 +20,7 @@ from gazerig.output import UDPOutput
 from gazerig.filters import OneEuroFilter, PoseProcessor, LatencyTracker
 from gazerig.calibration import PolynomialRidgeModel, CalibrationManager
 from gazerig.tracker import GazeTracker
+from gazerig.hotkeys import GlobalHotkeyManager, _JoyInfoEx, _parse_wheel_binding, _wheel_binding_name
 
 
 class TestOculoCore(unittest.TestCase):
@@ -109,6 +111,30 @@ class TestOculoCore(unittest.TestCase):
         finally:
             if os.path.exists(tmp_path):
                 os.remove(tmp_path)
+
+    def test_wheel_hotkey_binding_round_trip(self):
+        binding = _wheel_binding_name(1, 7)
+        self.assertEqual(binding, "Direksiyon 2 - Tuş 8")
+        self.assertEqual(_parse_wheel_binding(binding), (1, 7))
+        self.assertEqual(_parse_wheel_binding("direksiyon 2 - tuş 8"), (1, 7))
+
+    def test_invalid_wheel_hotkey_binding_is_rejected(self):
+        self.assertIsNone(_parse_wheel_binding("Direksiyon 0 - Tuş 1"))
+        self.assertIsNone(_parse_wheel_binding("Direksiyon 1 - Tuş 33"))
+        self.assertIsNone(_parse_wheel_binding("F9"))
+
+    def test_wheel_hotkey_reads_button_state(self):
+        class FakeWinMM:
+            @staticmethod
+            def joyGetPosEx(device_index, info_pointer):
+                info = ctypes.cast(info_pointer, ctypes.POINTER(_JoyInfoEx)).contents
+                info.dwButtons = 1 << 6
+                return 0
+
+        manager = GlobalHotkeyManager.__new__(GlobalHotkeyManager)
+        manager._winmm = FakeWinMM()
+        self.assertTrue(manager._wheel_button_down(0, 6))
+        self.assertFalse(manager._wheel_button_down(0, 5))
 
     def test_missing_face_model_downloads_to_fallback_path(self):
         with tempfile.TemporaryDirectory() as temp_dir:

@@ -697,6 +697,7 @@ class MainWindow(QMainWindow):
     signal_recenter = Signal()
     signal_toggle = Signal()
     signal_update_available = Signal(str, str, str)
+    signal_hotkey_captured = Signal(str, str)
 
     def __init__(
         self,
@@ -1253,7 +1254,7 @@ class MainWindow(QMainWindow):
 
         # ── Tuş Atama (Minimal Single-Row Hotkey Assignment) ───────────────
         hotkey_box = QGroupBox("Kısayol Tuşları")
-        hotkey_box.setToolTip("Oyun içinde çalışan kısayol tuşlarını buradan seçebilir veya tuşa basarak atayabilirsiniz.")
+        hotkey_box.setToolTip("Oyun içinde çalışan kısayol tuşlarını buradan seçebilir veya klavye/direksiyon düğmesine basarak atayabilirsiniz.")
         hotkey_v = QVBoxLayout(hotkey_box)
         hotkey_v.setContentsMargins(10, 10, 10, 8)
         hotkey_v.setSpacing(4)
@@ -1269,17 +1270,20 @@ class MainWindow(QMainWindow):
         self.combo_hk_recenter.setMinimumWidth(95)
         for key_name in SUPPORTED_KEYS:
             self.combo_hk_recenter.addItem(key_name)
-        saved_rec = getattr(self.config, "hotkey_recenter", "F9").upper()
+        saved_rec = getattr(self.config, "hotkey_recenter", "F9")
         for i in range(self.combo_hk_recenter.count()):
-            if self.combo_hk_recenter.itemText(i).upper() == saved_rec:
+            if self.combo_hk_recenter.itemText(i).casefold() == saved_rec.casefold():
                 self.combo_hk_recenter.setCurrentIndex(i)
                 break
+        else:
+            self.combo_hk_recenter.addItem(saved_rec)
+            self.combo_hk_recenter.setCurrentIndex(self.combo_hk_recenter.count() - 1)
         self.combo_hk_recenter.currentTextChanged.connect(self._on_hotkey_recenter_changed)
 
         self.btn_hk_rec_capture = QPushButton()
         self.btn_hk_rec_capture.setIcon(qta.icon("fa5s.keyboard", color="#aaaaaa"))
         self.btn_hk_rec_capture.setIconSize(QSize(13, 13))
-        self.btn_hk_rec_capture.setToolTip("Merkezi sıfırlama tuşunu basarak ata")
+        self.btn_hk_rec_capture.setToolTip("Merkezi sıfırlama tuşunu veya direksiyon düğmesini basarak ata")
         self.btn_hk_rec_capture.setFixedSize(28, 28)
         self.btn_hk_rec_capture.setObjectName("btnIcon")
         self.btn_hk_rec_capture.clicked.connect(lambda: self._start_key_capture("recenter"))
@@ -1292,17 +1296,20 @@ class MainWindow(QMainWindow):
         self.combo_hk_toggle.setMinimumWidth(95)
         for key_name in SUPPORTED_KEYS:
             self.combo_hk_toggle.addItem(key_name)
-        saved_tog = getattr(self.config, "hotkey_toggle_tracking", "F10").upper()
+        saved_tog = getattr(self.config, "hotkey_toggle_tracking", "F10")
         for i in range(self.combo_hk_toggle.count()):
-            if self.combo_hk_toggle.itemText(i).upper() == saved_tog:
+            if self.combo_hk_toggle.itemText(i).casefold() == saved_tog.casefold():
                 self.combo_hk_toggle.setCurrentIndex(i)
                 break
+        else:
+            self.combo_hk_toggle.addItem(saved_tog)
+            self.combo_hk_toggle.setCurrentIndex(self.combo_hk_toggle.count() - 1)
         self.combo_hk_toggle.currentTextChanged.connect(self._on_hotkey_toggle_changed)
 
         self.btn_hk_tog_capture = QPushButton()
         self.btn_hk_tog_capture.setIcon(qta.icon("fa5s.keyboard", color="#aaaaaa"))
         self.btn_hk_tog_capture.setIconSize(QSize(13, 13))
-        self.btn_hk_tog_capture.setToolTip("Takip durdur/başlat tuşunu basarak ata")
+        self.btn_hk_tog_capture.setToolTip("Takibi durdur/başlat tuşunu veya direksiyon düğmesini basarak ata")
         self.btn_hk_tog_capture.setFixedSize(28, 28)
         self.btn_hk_tog_capture.setObjectName("btnIcon")
         self.btn_hk_tog_capture.clicked.connect(lambda: self._start_key_capture("toggle"))
@@ -1371,6 +1378,7 @@ class MainWindow(QMainWindow):
         """Uses GlobalHotkeyManager (100 Hz Windows GetAsyncKeyState) for guaranteed in-game hotkey capture."""
         self.signal_recenter.connect(self._recenter)
         self.signal_toggle.connect(self._toggle_tracking)
+        self.signal_hotkey_captured.connect(self._on_hotkey_captured)
 
         rec_key = getattr(self.config, "hotkey_recenter", "F9")
         tog_key = getattr(self.config, "hotkey_toggle_tracking", "F10")
@@ -1407,27 +1415,26 @@ class MainWindow(QMainWindow):
         """Begins interactive key capture: user presses any key and it is assigned."""
         if not hasattr(self, "hotkey_manager"):
             return
-        self.lbl_capture_status.setText("Şimdi bir tuşa basın...")
+        self.lbl_capture_status.setText("Şimdi bir tuşa veya direksiyon düğmesine basın...")
         self.lbl_capture_status.show()
         btn = self.btn_hk_rec_capture if action == "recenter" else self.btn_hk_tog_capture
         btn.setEnabled(False)
 
         def on_key_captured(key_name: str):
-            if action == "recenter":
-                for i in range(self.combo_hk_recenter.count()):
-                    if self.combo_hk_recenter.itemText(i) == key_name:
-                        self.combo_hk_recenter.setCurrentIndex(i)
-                        break
-            else:
-                for i in range(self.combo_hk_toggle.count()):
-                    if self.combo_hk_toggle.itemText(i) == key_name:
-                        self.combo_hk_toggle.setCurrentIndex(i)
-                        break
-            self.lbl_capture_status.setText(f"✓ '{key_name}' atandı.")
-            btn.setEnabled(True)
-            QTimer.singleShot(2500, self.lbl_capture_status.hide)
+            self.signal_hotkey_captured.emit(action, key_name)
 
         self.hotkey_manager.start_capture_mode(on_key_captured)
+
+    @Slot(str, str)
+    def _on_hotkey_captured(self, action: str, key_name: str):
+        combo = self.combo_hk_recenter if action == "recenter" else self.combo_hk_toggle
+        if combo.findText(key_name, Qt.MatchFixedString) < 0:
+            combo.addItem(key_name)
+        combo.setCurrentText(key_name)
+        self.lbl_capture_status.setText(f"✓ '{key_name}' atandı.")
+        btn = self.btn_hk_rec_capture if action == "recenter" else self.btn_hk_tog_capture
+        btn.setEnabled(True)
+        QTimer.singleShot(2500, self.lbl_capture_status.hide)
 
     def _check_local_update_tick(self):
         from .updater import check_local_update
