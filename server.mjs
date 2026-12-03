@@ -100,6 +100,7 @@ const server = createServer(async (request, response) => {
 });
 
 await ensureGitPull();
+await ensureDependencies();
 await ensureBuild();
 
 server.listen(port, host, () => {
