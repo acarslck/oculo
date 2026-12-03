@@ -1,12 +1,26 @@
+import { execFile } from "node:child_process";
 import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import { extname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 
+const execFileAsync = promisify(execFile);
 const rootDir = fileURLToPath(new URL(".", import.meta.url));
 const distDir = resolve(rootDir, "dist");
 const host = process.env.HOST || "localhost";
 const port = Number(process.env.PORT || 3000);
+
+async function ensureGitPull() {
+  if (process.env.GIT_PULL_ON_START !== "true") return;
+  try {
+    const { stdout, stderr } = await execFileAsync("git", ["pull", "--ff-only"], { cwd: rootDir });
+    if (stdout.trim()) console.log(`[git pull] ${stdout.trim()}`);
+    if (stderr.trim()) console.warn(`[git pull] ${stderr.trim()}`);
+  } catch (error) {
+    console.warn(`[git pull] Failed, continuing with local files: ${error.message}`);
+  }
+}
 
 async function ensureBuild() {
   if (process.env.BUILD_ON_START !== "true") return;
@@ -65,6 +79,7 @@ const server = createServer(async (request, response) => {
   }
 });
 
+await ensureGitPull();
 await ensureBuild();
 
 server.listen(port, host, () => {
