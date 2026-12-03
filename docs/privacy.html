@@ -4,62 +4,99 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Oculo uygulamasının gizlilik bildirimidir.">
-  <title>Oculo - Gizlilik Bildirimi</title>
+  <meta name="theme-color" content="#060b18">
+  <title>Oculo — Gizlilik Bildirimi</title>
   <link rel="icon" href="favicon.ico" sizes="any">
   <link rel="apple-touch-icon" href="oculo_icon.png">
-  <link rel="stylesheet" href="styles.css?v=20261201-2">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <main class="container">
-    <nav class="nav" aria-label="Sayfa bağlantıları">
-      <a class="brand" href="index.html"><img src="oculo_icon.png" alt=""><span>Oculo</span></a>
-      <a class="active" href="privacy.html">Gizlilik</a>
-      <a href="terms.html">Kullanım Koşulları</a>
-    </nav>
+  <header class="site-header">
+    <div class="container container--narrow nav">
+      <a class="brand" href="/">
+        <img src="oculo_icon.png" alt="Oculo logosu" width="34" height="34">
+        <span>Oculo</span>
+      </a>
 
-    <article class="card">
-      <p class="eyebrow">Son güncelleme: 1 Aralık 2026</p>
-      <h1>Gizlilik Bildirimi</h1>
-      <p>Bu bildirim, BYAcar tarafından geliştirilen ve dağıtılan Oculo Windows uygulamasında kişisel verilerin nasıl işlendiğini açıklar.</p>
+      <nav class="nav-links" id="nav-links" aria-label="Sayfa bağlantıları">
+        <a href="/">Ana Sayfa</a>
+        <a class="active" href="/privacy">Gizlilik</a>
+        <a href="/terms">Kullanım Koşulları</a>
+      </nav>
 
-      <h2>Toplanan veriler</h2>
-      <p>Oculo;</p>
-      <ul>
-        <li>kamera görüntülerini veya yüz tarama verilerini sunucuya göndermez;</li>
-        <li>kamera karelerini, yüz işaretlerini veya biyometrik verileri kalıcı olarak kaydetmez;</li>
-        <li>otomatik olarak ad, e-posta, adres veya hesap bilgisi istemez;</li>
-        <li>calibration profilleri ve kullanıcı ayarlarını cihazda yerel olarak saklayabilir.</li>
-      </ul>
+      <div class="nav-actions">
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Menüyü aç veya kapat">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="4" y1="7" x2="20" y2="7"></line>
+            <line x1="4" y1="12" x2="20" y2="12"></line>
+            <line x1="4" y1="17" x2="20" y2="17"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
 
-      <h2>Kamera işleme</h2>
-      <p>Kamera görüntüsü ve yüz işaretlerinin analizi cihazın yerel belleğinde anlık olarak yapılır. Görüntüler uygulama tarafından sunucuya, bulut hizmetine veya üçüncü taraflara aktarılmaz.</p>
+  <main class="legal-wrap">
+    <div class="container container--narrow">
+      <article class="legal-card">
+        <p class="eyebrow">Son güncelleme: 1 Aralık 2026</p>
+        <h1>Gizlilik Bildirimi</h1>
+        <p>Bu bildirim, BYAcar tarafından geliştirilen ve dağıtılan Oculo Windows uygulamasında kişisel verilerin nasıl işlendiğini açıklar.</p>
 
-      <h2>Yerel kayıtlar</h2>
-      <p>Uygulama kullanım ayarlarınızı, kalibrasyon profilinizi ve sürüm/güncelleme bilgisini cihazınızda saklayabilir. Bu dosyalar, uygulamanın çalıştığı kullanıcının profiline ait yerel klasörlerde tutulur. Kullanıcı bu dosyaları uygulama verileri veya kurulum klasörü üzerinden silebilir.</p>
+        <h2>Toplanan veriler</h2>
+        <p>Oculo;</p>
+        <ul>
+          <li>kamera görüntülerini veya yüz tarama verilerini sunucuya göndermez;</li>
+          <li>kamera karelerini, yüz işaretlerini veya biyometrik verileri kalıcı olarak kaydetmez;</li>
+          <li>otomatik olarak ad, e-posta, adres veya hesap bilgisi istemez;</li>
+          <li>calibration profilleri ve kullanıcı ayarlarını cihazda yerel olarak saklayabilir.</li>
+        </ul>
 
-      <h2>Ağ işlemleri</h2>
-      <p>Oculo sürüm güncellemelerini kontrol etmek amacıyla GitHub Releases API’sine bağlanabilir. Gerekli durumlarda yüz işaretleme modelini yükleme adresinden indirebilir. Bu işlemlerde IP adresi ve HTTP istemci bilgileri, kullanılan ağ ve ilgili hizmet sağlayıcıları tarafından teknik olarak görülebilir.</p>
-      <p>Oculo ayrıca baş/ göz takibi verilerini kullanıcı tarafından yapılandırılan UDP adresine gönderebilir. Varsayılan olarak bu hedef <code>127.0.0.1</code>, yani yerel cihazdır.</p>
+        <h2>Kamera işleme</h2>
+        <p>Kamera görüntüsü ve yüz işaretlerinin analizi cihazın yerel belleğinde anlık olarak yapılır. Görüntüler uygulama tarafından sunucuya, bulut hizmetine veya üçüncü taraflara aktarılmaz.</p>
 
-      <h2>Üçüncü taraf bileşenler</h2>
-      <p>Uygulama MediaPipe, PySide6, OpenCV ve benzeri açık kaynak bileşenleri kullanabilir. Bu bileşenlerin kendi lisansları ve gizlilik uygulamaları olabilir.</p>
+        <h2>Yerel kayıtlar</h2>
+        <p>Uygulama kullanım ayarlarınızı, kalibrasyon profilinizi ve sürüm/güncelleme bilgisini cihazınızda saklayabilir. Bu dosyalar, uygulamanın çalıştığı kullanıcının profiline ait yerel klasörlerde tutulur. Kullanıcı bu dosyaları uygulama verileri veya kurulum klasörü üzerinden silebilir.</p>
 
-      <h2>Çocukların gizliliği</h2>
-      <p>Oculo, bilinçli olarak çocuklardan kişisel veri toplamaz. Çocuklar uygulamayı yalnızca ebeveyn veya yasal vasi gözetiminde kullanmalıdır.</p>
+        <h2>Ağ işlemleri</h2>
+        <p>Oculo sürüm güncellemelerini kontrol etmek amacıyla GitHub Releases API’sine bağlanabilir. Gerekli durumlarda yüz işaretleme modelini yükleme adresinden indirebilir. Bu işlemlerde IP adresi ve HTTP istemci bilgileri, kullanılan ağ ve ilgili hizmet sağlayıcıları tarafından teknik olarak görülebilir.</p>
+        <p>Oculo ayrıca baş/ göz takibi verilerini kullanıcı tarafından yapılandırılan UDP adresine gönderebilir. Varsayılan olarak bu hedef <code>127.0.0.1</code>, yani yerel cihazdır.</p>
 
-      <h2>Verilerin silinmesi</h2>
-      <p>Oculo kamera görüntüsü veya hesap verisi sunucuya gönderip saklamadığı için sunucudan silinecek kişisel veri tutmaz. Yerel ayarları silmek için uygulama kurulumunun kaldırılması veya uygulama verilerinin temizlenmesi kullanılabilir.</p>
+        <h2>Üçüncü taraf bileşenler</h2>
+        <p>Uygulama MediaPipe, PySide6, OpenCV ve benzeri açık kaynak bileşenleri kullanabilir. Bu bileşenlerin kendi lisansları ve gizlilik uygulamaları olabilir.</p>
 
-      <h2>İletişim</h2>
-      <p>Gizlilik soruları ve talepleriniz için proje iletişim kanalı olarak <a href="https://github.com/acarslck/oculo/issues" rel="noopener">GitHub Issues</a> kullanılabilir.</p>
+        <h2>Çocukların gizliliği</h2>
+        <p>Oculo, bilinçli olarak çocuklardan kişisel veri toplamaz. Çocuklar uygulamayı yalnızca ebeveyn veya yasal vasi gözetiminde kullanmalıdır.</p>
 
-      <h2>Politikada değişiklikler</h2>
-      <p>Bu bildirim, uygulamanın işleyişindeki değişikliklere göre güncellenebilir. Değişiklikler bu sayfada yeni “Son güncelleme” tarihiyle yayımlanır.</p>
-    </article>
-    <footer class="site-footer">
-      Geliştirici · <a href="https://acarslck.com">acarslck.com</a> ·
-      © 2026 · Bir <a href="https://kontrolde.com/">KontrolDe</a> Ürünüdür.
-    </footer>
+        <h2>Verilerin silinmesi</h2>
+        <p>Oculo kamera görüntüsü veya hesap verisi sunucuya gönderip saklamadığı için sunucudan silinecek kişisel veri tutmaz. Yerel ayarları silmek için uygulama kurulumunun kaldırılması veya uygulama verilerinin temizlenmesi kullanılabilir.</p>
+
+        <h2>İletişim</h2>
+        <p>Gizlilik soruları ve talepleriniz için proje iletişim kanalı olarak <a href="https://github.com/acarslck/oculo/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a> kullanılabilir.</p>
+
+        <h2>Politikada değişiklikler</h2>
+        <p>Bu bildirim, uygulamanın işleyişindeki değişikliklere göre güncellenebilir. Değişiklikler bu sayfada yeni “Son güncelleme” tarihiyle yayımlanır.</p>
+      </article>
+    </div>
   </main>
+
+  <footer class="site-footer">
+    <div class="container container--narrow footer-inner">
+      <div>
+        Geliştirici · <a href="https://acarslck.com" target="_blank" rel="noopener noreferrer">acarslck.com</a> ·
+        © 2026 · Bir <a href="https://kontrolde.com/" target="_blank" rel="noopener noreferrer">KontrolDe</a> Ürünüdür.
+      </div>
+      <div class="footer-links">
+        <a href="/">Ana Sayfa</a>
+        <a href="/terms">Kullanım Koşulları</a>
+        <a href="https://github.com/acarslck/oculo" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="main.js"></script>
 </body>
 </html>

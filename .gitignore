@@ -10,6 +10,7 @@ __pycache__/
 # PyInstaller Build Outputs
 build/
 dist/
+.vite/
 
 # MSIX Packaging Outputs
 *.msix
@@ -37,3 +38,6 @@ release.bat
 .idea/
 .DS_Store
 Thumbs.db
+
+node_modules/
+package-lock.json

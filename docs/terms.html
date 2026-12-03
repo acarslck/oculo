@@ -4,68 +4,105 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Oculo uygulamasının kullanım koşullarıdır.">
-  <title>Oculo - Kullanım Koşulları</title>
+  <meta name="theme-color" content="#060b18">
+  <title>Oculo — Kullanım Koşulları</title>
   <link rel="icon" href="favicon.ico" sizes="any">
   <link rel="apple-touch-icon" href="oculo_icon.png">
-  <link rel="stylesheet" href="styles.css?v=20261201-2">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <main class="container">
-    <nav class="nav" aria-label="Sayfa bağlantıları">
-      <a class="brand" href="index.html"><img src="oculo_icon.png" alt=""><span>Oculo</span></a>
-      <a href="privacy.html">Gizlilik</a>
-      <a class="active" href="terms.html">Kullanım Koşulları</a>
-    </nav>
+  <header class="site-header">
+    <div class="container container--narrow nav">
+      <a class="brand" href="/">
+        <img src="oculo_icon.png" alt="Oculo logosu" width="34" height="34">
+        <span>Oculo</span>
+      </a>
 
-    <article class="card">
-      <p class="eyebrow">Son güncelleme: 1 Aralık 2026</p>
-      <h1>Kullanım Koşulları</h1>
-      <p>Oculo’yu yükleyerek veya kullanarak bu koşulları kabul etmiş olursunuz.</p>
+      <nav class="nav-links" id="nav-links" aria-label="Sayfa bağlantıları">
+        <a href="/">Ana Sayfa</a>
+        <a href="/privacy">Gizlilik</a>
+        <a class="active" href="/terms">Kullanım Koşulları</a>
+      </nav>
 
-      <h2>1. Uygulamanın amacı</h2>
-      <p>Oculo, standart bir kamera kullanarak baş ve göz hareketlerini algılayıp desteklenen simülasyon uygulamalarına giriş verisi sunan Windows yazılımıdır. Uygulama oyun veya işletim sistemi dosyalarını değiştirmek amacıyla tasarlanmamıştır.</p>
+      <div class="nav-actions">
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Menüyü aç veya kapat">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="4" y1="7" x2="20" y2="7"></line>
+            <line x1="4" y1="12" x2="20" y2="12"></line>
+            <line x1="4" y1="17" x2="20" y2="17"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
 
-      <h2>2. Lisans ve kullanım hakkı</h2>
-      <p>Oculo kişisel veya ticari kullanım için sunulabilir. Kullanıcı, yazılımı tersine mühendislik yapmak, kaynak kodu veya lisansı ihlal etmek, yetkisiz yeniden dağıtmak veya kötü amaçlı değiştirmek için kullanamaz.</p>
+  <main class="legal-wrap">
+    <div class="container container--narrow">
+      <article class="legal-card">
+        <p class="eyebrow">Son güncelleme: 1 Aralık 2026</p>
+        <h1>Kullanım Koşulları</h1>
+        <p>Oculo’yu yükleyerek veya kullanarak bu koşulları kabul etmiş olursunuz.</p>
 
-      <h2>3. Kullanıcı sorumlulukları</h2>
-      <ul>
-        <li>Uygulamayı yasal ve yetkili olduğunuz cihazlarda kullanmak;</li>
-        <li>Yerel internet, oyun ve veri aktarım kurallarına uymak;</li>
-        <li>Çevrim içi oyunlarda, sunucu kurallarını ve anti-cheat politikalarını incelemek;</li>
-        <li>Kamera ve UDP ayarlarını cihazınızın güvenliğini tehlikeye atmayacak şekilde yapılandırmak;</li>
-        <li>Kamera görüntüsü veya kişisel veri içeren ağ adreslerine izinsiz veri göndermemek;</li>
-        <li>Uzun süreli kullanımda uygun mola vermek ve göz/baş sağlığı için dikkatli olmak.</li>
-      </ul>
+        <h2>1. Uygulamanın amacı</h2>
+        <p>Oculo, standart bir kamera kullanarak baş ve göz hareketlerini algılayıp desteklenen simülasyon uygulamalarına giriş verisi sunan Windows yazılımıdır. Uygulama oyun veya işletim sistemi dosyalarını değiştirmek amacıyla tasarlanmamıştır.</p>
 
-      <h2>4. İzinsiz veya zararlı kullanım</h2>
-      <p>Oculo bir hile sistemi olarak kullanılamaz, oyun dosyalarıyla doğrudan ilişki kuracak şekilde değiştirilmemeli ve güvenlik kontrollerini veya üçüncü taraf kurallarını aşmak için kullanılmamalıdır.</p>
+        <h2>2. Lisans ve kullanım hakkı</h2>
+        <p>Oculo kişisel veya ticari kullanım için sunulabilir. Kullanıcı, yazılımı tersine mühendislik yapmak, kaynak kodu veya lisansı ihlal etmek, yetkisiz yeniden dağıtmak veya kötü amaçlı değiştirmek için kullanamaz.</p>
 
-      <h2>5. Güvenlik ve erişim</h2>
-      <p>Uygulama başlatılırken kamera ve Windows izinlerini kullanıcı kontrol edebilir. Bazı Windows veya cihaz sürücülerinde uygulama çalışması için yönetici yetkisi veya ek izin gerekebilir.</p>
+        <h2>3. Kullanıcı sorumlulukları</h2>
+        <ul>
+          <li>Uygulamayı yasal ve yetkili olduğunuz cihazlarda kullanmak;</li>
+          <li>Yerel internet, oyun ve veri aktarım kurallarına uymak;</li>
+          <li>Çevrim içi oyunlarda, sunucu kurallarını ve anti-cheat politikalarını incelemek;</li>
+          <li>Kamera ve UDP ayarlarını cihazınızın güvenliğini tehlikeye atmayacak şekilde yapılandırmak;</li>
+          <li>Kamera görüntüsü veya kişisel veri içeren ağ adreslerine izinsiz veri göndermemek;</li>
+          <li>Uzun süreli kullanımda uygun mola vermek ve göz/baş sağlığı için dikkatli olmak.</li>
+        </ul>
 
-      <h2>6. Üçüncü taraf yazılımlar ve hizmetler</h2>
-      <p>Oculo; GitHub, GitHub Releases, MediaPipe model dosyaları ve açık kaynak bileşenleri gibi üçüncü taraf hizmetlere veya yazılımlara başvurabilir. Bu hizmetlerin kullanılabilirliği ve koşullarından ilgili sağlayıcı sorumludur.</p>
+        <h2>4. İzinsiz veya zararlı kullanım</h2>
+        <p>Oculo bir hile sistemi olarak kullanılamaz, oyun dosyalarıyla doğrudan ilişki kuracak şekilde değiştirilmemeli ve güvenlik kontrollerini veya üçüncü taraf kurallarını aşmak için kullanılmamalıdır.</p>
 
-      <h2>7. Garanti ve sorumluluk sınırı</h2>
-      <p>Oculo “olduğu gibi” ve “mevcut olduğu ölçüde” sunulur. Kesintisiz, hatasız veya belirli bir amaç için uygun çalışma garanti edilmez. Yasal sınırlar dahilinde BYAcar; veri kaybı, cihaz/oyun uyumsuzluğu, iş kaybı veya dolaylı zararlardan sorumluluk kabul etmez.</p>
+        <h2>5. Güvenlik ve erişim</h2>
+        <p>Uygulama başlatılırken kamera ve Windows izinlerini kullanıcı kontrol edebilir. Bazı Windows veya cihaz sürücülerinde uygulama çalışması için yönetici yetkisi veya ek izin gerekebilir.</p>
 
-      <h2>8. Sorumlu kullanım</h2>
-      <p>Ağrı, baş dönmesi veya göz yorulması yaşandığında uygulama kullanılmayı bırakılmalı ve gerekiyorsa bir sağlık uzmanına danışılmalıdır. Yüksek riskli, kişisel güvenliğin kritik olduğu ortamlarda yazılımı kontrol amacıyla kullanmayın.</p>
+        <h2>6. Üçüncü taraf yazılımlar ve hizmetler</h2>
+        <p>Oculo; GitHub, GitHub Releases, MediaPipe model dosyaları ve açık kaynak bileşenleri gibi üçüncü taraf hizmetlere veya yazılımlara başvurabilir. Bu hizmetlerin kullanılabilirliği ve koşullarından ilgili sağlayıcı sorumludur.</p>
 
-      <h2>9. Fesih</h2>
-      <p>Bu koşulları ihlal eden kullanıcıların yazılımı kullanma hakkı sonlandırılabilir. Kullanıcı uygulamayı kaldırarak kullanımına son verebilir.</p>
+        <h2>7. Garanti ve sorumluluk sınırı</h2>
+        <p>Oculo “olduğu gibi” ve “mevcut olduğu ölçüde” sunulur. Kesintisiz, hatasız veya belirli bir amaç için uygun çalışma garanti edilmez. Yasal sınırlar dahilinde BYAcar; veri kaybı, cihaz/oyun uyumsuzluğu, iş kaybı veya dolaylı zararlardan sorumluluk kabul etmez.</p>
 
-      <h2>10. İletişim</h2>
-      <p>Destek ve koşullarla ilgili talepler için <a href="https://github.com/acarslck/oculo/issues" rel="noopener">GitHub Issues</a> kullanılabilir.</p>
+        <h2>8. Sorumlu kullanım</h2>
+        <p>Ağrı, baş dönmesi veya göz yorulması yaşandığında uygulama kullanılmayı bırakılmalı ve gerekiyorsa bir sağlık uzmanına danışılmalıdır. Yüksek riskli, kişisel güvenliğin kritik olduğu ortamlarda yazılımı kontrol amacıyla kullanmayın.</p>
 
-      <h2>11. Değişiklikler</h2>
-      <p>Bu koşullar gerektiğinde güncellenebilir. Uygulamayı güncel koşullar yayımlandıktan sonra kullanmaya devam etmek, güncellenen koşulların kabulü anlamına gelir.</p>
-    </article>
-    <footer class="site-footer">
-      Geliştirici · <a href="https://acarslck.com">acarslck.com</a> ·
-      © 2026 · Bir <a href="https://kontrolde.com/">KontrolDe</a> Ürünüdür.
-    </footer>
+        <h2>9. Fesih</h2>
+        <p>Bu koşulları ihlal eden kullanıcıların yazılımı kullanma hakkı sonlandırılabilir. Kullanıcı uygulamayı kaldırarak kullanımına son verebilir.</p>
+
+        <h2>10. İletişim</h2>
+        <p>Destek ve koşullarla ilgili talepler için <a href="https://github.com/acarslck/oculo/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a> kullanılabilir.</p>
+
+        <h2>11. Değişiklikler</h2>
+        <p>Bu koşullar gerektiğinde güncellenebilir. Uygulamayı güncel koşullar yayımlandıktan sonra kullanmaya devam etmek, güncellenen koşulların kabulü anlamına gelir.</p>
+      </article>
+    </div>
   </main>
+
+  <footer class="site-footer">
+    <div class="container container--narrow footer-inner">
+      <div>
+        Geliştirici · <a href="https://acarslck.com" target="_blank" rel="noopener noreferrer">acarslck.com</a> ·
+        © 2026 · Bir <a href="https://kontrolde.com/" target="_blank" rel="noopener noreferrer">KontrolDe</a> Ürünüdür.
+      </div>
+      <div class="footer-links">
+        <a href="/">Ana Sayfa</a>
+        <a href="/privacy">Gizlilik Bildirimi</a>
+        <a href="https://github.com/acarslck/oculo" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="main.js"></script>
 </body>
 </html>

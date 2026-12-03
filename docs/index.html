@@ -3,34 +3,441 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Oculo gizlilik bildirimi ve kullanım koşulları.">
-  <title>Oculo - Yasal Sayfalar</title>
+  <meta name="description" content="Oculo: ETS2, ATS ve simülasyon oyunları için düşük gecikmeli, donanımsız ve Opentrack gerektirmeyen web kamerası göz ve baş takip sistemi.">
+  <meta name="theme-color" content="#060b18">
+  <title>Oculo — Düşük Gecikmeli Göz ve Baş Takip Sistemi</title>
   <link rel="icon" href="favicon.ico" sizes="any">
   <link rel="apple-touch-icon" href="oculo_icon.png">
-  <link rel="stylesheet" href="styles.css?v=20261201-2">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="https://get.microsoft.com/badge/ms-store-badge.bundled.js"></script>
 </head>
 <body>
-  <main class="container">
-    <nav class="nav" aria-label="Sayfa bağlantıları">
-      <a class="brand" href="index.html"><img src="oculo_icon.png" alt=""><span>Oculo</span></a>
-      <a href="privacy.html">Gizlilik</a>
-      <a href="terms.html">Kullanım Koşulları</a>
-    </nav>
+  <header class="site-header">
+    <div class="container nav">
+      <a class="brand" href="/">
+        <img src="oculo_icon.png" alt="Oculo logosu" width="34" height="34">
+        <span>Oculo</span>
+        <span class="brand-tag">Windows 10 / 11</span>
+      </a>
 
-    <section class="card hero">
-      <img class="hero-logo" src="oculo_icon.png" alt="Oculo logosu" width="96" height="96">
-      <p class="eyebrow">BYAcar</p>
-      <h1>Oculo</h1>
-      <p>Gizlilik Bildirimi ve Kullanım Koşulları</p>
-      <div class="links">
-        <a class="button" href="privacy.html">Gizlilik Bildirimi</a>
-        <a class="button secondary" href="terms.html">Kullanım Koşulları</a>
+      <nav class="nav-links" id="nav-links" aria-label="Ana menü">
+        <a href="#features">Özellikler</a>
+        <a href="#how-it-works">Nasıl Çalışır</a>
+        <a href="#specs">Ayarlar</a>
+        <a href="/privacy">Gizlilik</a>
+        <a href="/terms">Kullanım Koşulları</a>
+      </nav>
+
+      <div class="nav-actions">
+        <a class="nav-cta" href="#download">Hemen İndir</a>
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Menüyü aç veya kapat">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="4" y1="7" x2="20" y2="7"></line>
+            <line x1="4" y1="12" x2="20" y2="12"></line>
+            <line x1="4" y1="17" x2="20" y2="17"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero-section">
+      <div class="container">
+        <div class="hero-grid">
+          <div>
+            <p class="eyebrow">
+              <span class="pulse-dot" aria-hidden="true"></span>
+              BYAcar · Ücretsiz &amp; Açık Kaynak
+            </p>
+            <h1 class="hero-title">
+              Donanımsız, Düşük Gecikmeli
+              <span class="gradient-text">Göz ve Baş Takibi</span>
+            </h1>
+            <p class="hero-lead">
+              Sadece standart bir web kamerası veya telefonunuzla ETS2, ATS ve simülasyon oyunlarında
+              kafanızı ve gözlerinizi takip edin. Pahalı ek donanım veya
+              <strong>Opentrack kurulumu gerektirmez</strong>.
+            </p>
+
+            <div class="hero-cta-row">
+              <div class="download-badge-wrap">
+                <ms-store-badge
+                  class="download-badge"
+                  productid="9n5dgzsh1vll"
+                  productname="Oculo"
+                  window-mode="direct"
+                  theme="auto"
+                  size="medium"
+                  language="tr-tr"
+                  animation="on">
+                </ms-store-badge>
+              </div>
+              <a class="github-button" href="https://github.com/acarslck/oculo" target="_blank" rel="noopener noreferrer">
+                <svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true">
+                  <path d="M8 0C3.58 0 0 3.64 0 8.13c0 3.59 2.29 6.63 5.47 7.71.4.08.55-.18.55-.39 0-.19-.01-.83-.01-1.5-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.59 1.23.83.72 1.23 1.87.88 2.33.67.07-.53.28-.88.51-1.09-1.78-.21-3.64-.91-3.64-4.02 0-.89.31-1.61.82-2.18-.08-.21-.36-1.03.08-2.15 0 0 .67-.22 2.2.83A7.48 7.48 0 0 1 8 3.99c.68 0 1.36.09 2 .27 1.53-1.06 2.2-.83 2.2-.83.44 1.12.16 1.94.08 2.15.51.57.82 1.29.82 2.18 0 3.12-1.87 3.81-3.65 4.02.29.26.54.76.54 1.53 0 1.09-.01 1.97-.01 2.24 0 .21.15.47.55.39A8.02 8.02 0 0 0 16 8.13C16 3.64 12.42 0 8 0Z" fill="currentColor"/>
+                </svg>
+                <span>GitHub Kaynak</span>
+              </a>
+            </div>
+
+            <div class="hero-pills">
+              <span class="hero-pill">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                Ek program (Opentrack) gerektirmez
+              </span>
+              <span class="hero-pill">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                TruckersMP ile uyumlu
+              </span>
+              <span class="hero-pill">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                Görüntüleriniz cihazınızdan dışarı çıkmaz
+              </span>
+            </div>
+          </div>
+
+          <aside class="hud-card" id="hud-preview" aria-label="Oculo canlı bakış önizlemesi">
+            <div class="hud-topbar">
+              <div class="hud-title">
+                <img src="oculo_icon.png" alt="" width="22" height="22">
+                <span>Oculo · Canlı Bakış Önizlemesi</span>
+              </div>
+              <span class="hud-status">
+                <span class="pulse-dot" aria-hidden="true"></span>
+                Akıcı Takip · 60 FPS
+              </span>
+            </div>
+
+            <div class="hud-stage">
+              <div class="hud-svg-wrap">
+                <svg class="hud-svg" id="hud-svg" viewBox="0 0 320 200" fill="none" aria-hidden="true">
+                  <!-- Reticle corners -->
+                  <path d="M22 36 V20 H38" stroke="#60cdff" stroke-opacity="0.45" stroke-width="1.6"/>
+                  <path d="M298 36 V20 H282" stroke="#60cdff" stroke-opacity="0.45" stroke-width="1.6"/>
+                  <path d="M22 164 V180 H38" stroke="#60cdff" stroke-opacity="0.45" stroke-width="1.6"/>
+                  <path d="M298 164 V180 H282" stroke="#60cdff" stroke-opacity="0.45" stroke-width="1.6"/>
+
+                  <!-- Center horizon & axis -->
+                  <line x1="160" y1="22" x2="160" y2="178" stroke="#60cdff" stroke-opacity="0.14" stroke-dasharray="3 4"/>
+                  <line x1="48" y1="100" x2="272" y2="100" stroke="#60cdff" stroke-opacity="0.14" stroke-dasharray="3 4"/>
+
+                  <!-- 3D Face Mesh contour (10-point solvePnP stylized) -->
+                  <path d="M160 32 L208 50 L224 96 L210 144 L160 170 L110 144 L96 96 L112 50 Z" stroke="#60cdff" stroke-opacity="0.34" stroke-width="1.4" fill="rgba(96,205,255,0.03)"/>
+                  <path d="M112 50 L160 66 L208 50 M96 96 L160 112 L224 96 M110 144 L160 132 L210 144 M160 32 L160 170" stroke="#60cdff" stroke-opacity="0.2" stroke-width="1"/>
+
+                  <!-- Key facial landmarks -->
+                  <circle cx="160" cy="32" r="2.8" fill="#60cdff"/>
+                  <circle cx="160" cy="112" r="3.2" fill="#ffc26b"/>
+                  <circle cx="160" cy="170" r="2.8" fill="#60cdff"/>
+                  <circle cx="112" cy="50" r="2.2" fill="#60cdff" fill-opacity="0.75"/>
+                  <circle cx="208" cy="50" r="2.2" fill="#60cdff" fill-opacity="0.75"/>
+                  <circle cx="110" cy="144" r="2.2" fill="#60cdff" fill-opacity="0.75"/>
+                  <circle cx="210" cy="144" r="2.2" fill="#60cdff" fill-opacity="0.75"/>
+
+                  <!-- Eye sockets -->
+                  <ellipse cx="132" cy="86" rx="18" ry="10" stroke="#60cdff" stroke-opacity="0.55" stroke-width="1.3" fill="rgba(6,11,24,0.65)"/>
+                  <ellipse cx="188" cy="86" rx="18" ry="10" stroke="#60cdff" stroke-opacity="0.55" stroke-width="1.3" fill="rgba(6,11,24,0.65)"/>
+
+                  <!-- Interactive Iris tracking reticles -->
+                  <g class="hud-iris-group" id="hud-iris-group">
+                    <circle cx="132" cy="86" r="5.5" stroke="#3dd68c" stroke-width="1.5" fill="rgba(61,214,140,0.18)"/>
+                    <circle cx="132" cy="86" r="1.8" fill="#3dd68c"/>
+                    <circle cx="188" cy="86" r="5.5" stroke="#3dd68c" stroke-width="1.5" fill="rgba(61,214,140,0.18)"/>
+                    <circle cx="188" cy="86" r="1.8" fill="#3dd68c"/>
+                  </g>
+                </svg>
+              </div>
+
+              <div class="hud-overlay-tags">
+                <span class="mono">Doğal Baş + Göz Dengesi</span>
+                <span class="mono">Titreşim Engelleyici: Açık</span>
+              </div>
+            </div>
+
+            <div class="hud-metrics">
+              <div class="hud-metric">
+                <span class="hud-metric-label">Sağa / Sola</span>
+                <span class="hud-metric-val" id="hud-yaw">+0.0°</span>
+              </div>
+              <div class="hud-metric">
+                <span class="hud-metric-label">Yukarı / Aşağı</span>
+                <span class="hud-metric-val" id="hud-pitch">+0.0°</span>
+              </div>
+              <div class="hud-metric">
+                <span class="hud-metric-label">Baş Eğimi</span>
+                <span class="hud-metric-val" id="hud-roll">0.0°</span>
+              </div>
+            </div>
+
+            <div class="hud-foot">
+              <span>İmleci kart üzerinde gezdirerek tepkiyi test edin</span>
+              <span class="kbd-group">
+                <kbd>F9</kbd> Merkezle
+                <kbd>F10</kbd> Duraklat
+              </span>
+            </div>
+          </aside>
+        </div>
+
+        <div class="stats-strip" aria-label="Öne çıkan avantajlar">
+          <div class="stat-card">
+            <span class="stat-value">Anında <span>Tepki</span></span>
+            <span class="stat-label">Kafanızı çevirdiğiniz anda oyun içi kamera gecikmesiz döner</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-value">Göz + <span>Baş</span></span>
+            <span class="stat-label">Yola bakarken gözünüzle, aynalara dönerken başınızla kontrol</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-value">0 <span>Ek Araç</span></span>
+            <span class="stat-label">Opentrack gibi aracı yazılımlar olmadan oyunu doğrudan tanır</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-value">Hızlı <span>Kurulum</span></span>
+            <span class="stat-label">Ekran boyutunuza ve oturuşunuza göre saniyeler içinde ayarlanır</span>
+          </div>
+        </div>
       </div>
     </section>
-    <footer class="site-footer">
-      Geliştirici · <a href="https://acarslck.com">acarslck.com</a> ·
-      © 2026 · Bir <a href="https://kontrolde.com/">KontrolDe</a> Ürünüdür.
-    </footer>
+
+    <section class="section" id="features">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">Öne Çıkanlar</p>
+          <h2>Kabin içinde doğal ve akıcı bakış deneyimi</h2>
+          <p>
+            Karmaşık ayarlarla uğraşmadan oyunu açın; aynaları, kavşakları ve gösterge panelini
+            gerçek hayattaki gibi rahatça kontrol edin.
+          </p>
+        </div>
+
+        <div class="bento-grid">
+          <article class="feature-card feature-card--wide">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="6" width="20" height="12" rx="2"></rect>
+                <path d="M6 12h4m-2-2v4m7-1h.01M18 11h.01"></path>
+              </svg>
+            </div>
+            <h3>Ek Program Gerektirmez — Aç ve Oyna</h3>
+            <p>
+              Oculo, ekstra bir köprü veya yardımcı program çalıştırmadan ETS2 ve ATS tarafından doğrudan tanınır.
+              Oyun dosyalarına müdahale etmediği için TruckersMP gibi çok oyunculu modlarda da güvenle kullanılır.
+            </p>
+            <span class="feature-badge">ETS2 · ATS · Çok Oyunculu Uyumlu</span>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+                <path d="M2 17l10 5 10-5"></path>
+                <path d="M2 12l10 5 10-5"></path>
+              </svg>
+            </div>
+            <h3>Açı Kayması Olmadan 3D Takip</h3>
+            <p>
+              Kafanızı eğdiğinizde veya yanlara döndüğünüzde bile kamera ekseni şaşmaz;
+              her zaman baktığınız yönü doğru algılar.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+            </div>
+            <h3>Göz ve Baş Birlikte Çalışır</h3>
+            <p>
+              Yola düz bakarken göz hareketlerinizle gösterge paneline kolayca göz atabilir,
+              yana döndüğünüzde ise başınızla aynaları rahatça görebilirsiniz.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+              </svg>
+            </div>
+            <h3>Sarsıntısız, Sabit Görüntü</h3>
+            <p>
+              Düz yola bakarken küçük kafa oynamalarını yumuşatır ve görüntüyü sabit tutar;
+              hızlı ayna kontrollerinde ise takılmadan anında tepki verir.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+              </svg>
+            </div>
+            <h3>Göz Kırpma Koruması</h3>
+            <p>
+              Göz kırptığınızda son geçerli bakış açınız korunur;
+              kabin kamerasının aşağı veya yana doğru aniden sıçraması engellenir.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="how-it-works">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">Hızlı Başlangıç</p>
+          <h2>Üç adımda direksiyon başına geçin</h2>
+          <p>Karmaşık ayarlar arasında kaybolmadan dakikalar içinde hazır olun.</p>
+        </div>
+
+        <div class="steps-grid">
+          <article class="step-card">
+            <span class="step-num">01</span>
+            <h3>Kameranı Yerleştir</h3>
+            <p>
+              Standart USB web kameranızı (veya DroidCam / Iriun / Camo ile telefonunuzu) monitörün üst ya da alt
+              ortasına, yüzünüzü önden görecek şekilde yerleştirin.
+            </p>
+          </article>
+
+          <article class="step-card">
+            <span class="step-num">02</span>
+            <h3>Kısa Ayarı Tamamla</h3>
+            <p>
+              Oculo'yu açın ve ekrandaki kısa kalibrasyonu tamamlayın. İsterseniz hassasiyeti
+              ve baş/göz dengesini sade arayüzünden tek tıkla kendinize göre ayarlayın.
+            </p>
+          </article>
+
+          <article class="step-card">
+            <span class="step-num">03</span>
+            <h3>Oyunu Aç &amp; Sür</h3>
+            <p>
+              ETS2 veya ATS'yi başlatın. Oyun Oculo'yu otomatik olarak tanır. Sürüş sırasında
+              <code>F9</code> ile merkezi sıfırlayın, <code>F10</code> ile takibi duraklatın.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="specs">
+      <div class="container">
+        <div class="specs-layout">
+          <div class="panel-card">
+            <h3>Hazır Gelen Dengeli Ayarlar</h3>
+            <div class="spec-list">
+              <div class="spec-row">
+                <div>
+                  <span class="spec-name">Baş ve Göz Dengesi</span>
+                  <span class="spec-desc">Ağırlıklı olarak baş hareketi, ince bakışlarda göz desteği</span>
+                </div>
+                <span class="spec-val">%80 / %20</span>
+              </div>
+              <div class="spec-row">
+                <div>
+                  <span class="spec-name">Dönüş Hassasiyeti</span>
+                  <span class="spec-desc">Hafif kafa hareketiyle aynaları rahatça görme</span>
+                </div>
+                <span class="spec-val">Dengeli</span>
+              </div>
+              <div class="spec-row">
+                <div>
+                  <span class="spec-name">Yumuşak Hızlanma</span>
+                  <span class="spec-desc">Yola bakarken sakin, aynalara dönerken hızlı tepki</span>
+                </div>
+                <span class="spec-val">Otomatik</span>
+              </div>
+              <div class="spec-row">
+                <div>
+                  <span class="spec-name">Kısayol Tuşları</span>
+                  <span class="spec-desc">Oyun içinden çıkmadan anlık merkezleme ve duraklatma</span>
+                </div>
+                <span class="spec-val">F9 / F10</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <h3>En İyi Deneyim İçin İpuçları</h3>
+            <ul class="tips-list">
+              <li>
+                <span class="tip-dot" aria-hidden="true">✓</span>
+                <span><strong>Dengeli Aydınlatma:</strong> Yüzünüzün önden dengeli ışık almasını sağlayın; arkadan gelen güçlü pencere ışığı görüntüyü zorlaştırabilir.</span>
+              </li>
+              <li>
+                <span class="tip-dot" aria-hidden="true">✓</span>
+                <span><strong>Gözlük Kullanımı:</strong> Yansıma önleyici camlar sorunsuz çalışır. Parlama olursa monitör parlaklığını hafifçe kısmak takibi güçlendirir.</span>
+              </li>
+              <li>
+                <span class="tip-dot" aria-hidden="true">✓</span>
+                <span><strong>Telefonu Kamera Yapın:</strong> Web kameranız yoksa DroidCam, Iriun veya Camo ile telefonunuzu kabloyla akıcı bir kamera olarak kullanabilirsiniz.</span>
+              </li>
+              <li>
+                <span class="tip-dot" aria-hidden="true">✓</span>
+                <span><strong>Tam Gizlilik:</strong> Tüm işlemler yalnızca kendi bilgisayarınızda yapılır; hiçbir kamera görüntüsü veya yüz verisi dışarı gönderilmez.</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="download">
+      <div class="container">
+        <div class="cta-banner">
+          <div>
+            <h2>Kabini doğal bakışla kontrol etmeye hazır mısınız?</h2>
+            <p>
+              Microsoft Store üzerinden tek tıkla kurun veya GitHub üzerinden kaynak kodunu ve sürümleri inceleyin.
+            </p>
+          </div>
+          <div class="cta-actions">
+            <div class="download-badge-wrap">
+              <ms-store-badge
+                class="download-badge"
+                productid="9n5dgzsh1vll"
+                productname="Oculo"
+                window-mode="direct"
+                theme="auto"
+                size="medium"
+                language="tr-tr"
+                animation="on">
+              </ms-store-badge>
+            </div>
+            <a class="github-button" href="https://github.com/acarslck/oculo" target="_blank" rel="noopener noreferrer">
+              <svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true">
+                <path d="M8 0C3.58 0 0 3.64 0 8.13c0 3.59 2.29 6.63 5.47 7.71.4.08.55-.18.55-.39 0-.19-.01-.83-.01-1.5-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.59 1.23.83.72 1.23 1.87.88 2.33.67.07-.53.28-.88.51-1.09-1.78-.21-3.64-.91-3.64-4.02 0-.89.31-1.61.82-2.18-.08-.21-.36-1.03.08-2.15 0 0 .67-.22 2.2.83A7.48 7.48 0 0 1 8 3.99c.68 0 1.36.09 2 .27 1.53-1.06 2.2-.83 2.2-.83.44 1.12.16 1.94.08 2.15.51.57.82 1.29.82 2.18 0 3.12-1.87 3.81-3.65 4.02.29.26.54.76.54 1.53 0 1.09-.01 1.97-.01 2.24 0 .21.15.47.55.39A8.02 8.02 0 0 0 16 8.13C16 3.64 12.42 0 8 0Z" fill="currentColor"/>
+              </svg>
+              <span>GitHub</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        Geliştirici · <a href="https://acarslck.com" target="_blank" rel="noopener noreferrer">acarslck.com</a> ·
+        © 2026 · Bir <a href="https://kontrolde.com/" target="_blank" rel="noopener noreferrer">KontrolDe</a> Ürünüdür.
+      </div>
+      <div class="footer-links">
+        <a href="/privacy">Gizlilik Bildirimi</a>
+        <a href="/terms">Kullanım Koşulları</a>
+        <a href="https://github.com/acarslck/oculo/issues" target="_blank" rel="noopener noreferrer">Destek &amp; Issues</a>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="main.js"></script>
 </body>
 </html>

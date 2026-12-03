@@ -1,0 +1,63 @@
+import { createServer } from "node:http";
+import { readFile, stat } from "node:fs/promises";
+import { extname, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const distDir = fileURLToPath(new URL("./dist", import.meta.url));
+const host = process.env.HOST || "localhost";
+const port = Number(process.env.PORT || 3000);
+
+const contentTypes = {
+  ".html": "text/html; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".ico": "image/x-icon",
+  ".png": "image/png",
+  ".svg": "image/svg+xml"
+};
+
+function safePath(urlPath) {
+  let pathname;
+  try {
+    pathname = decodeURIComponent(new URL(urlPath, "http://localhost").pathname);
+  } catch {
+    return null;
+  }
+
+  if (pathname === "/privacy" || pathname === "/privacy/") pathname = "/privacy.html";
+  if (pathname === "/terms" || pathname === "/terms/") pathname = "/terms.html";
+  if (pathname === "/") pathname = "/index.html";
+
+  const filePath = resolve(distDir, `.${pathname}`);
+  if (filePath !== distDir && !filePath.startsWith(`${distDir}${sep}`)) return null;
+  return filePath;
+}
+
+const server = createServer(async (request, response) => {
+  const filePath = safePath(request.url || "/");
+  if (!filePath) {
+    response.writeHead(400).end("Bad Request");
+    return;
+  }
+
+  try {
+    let target = filePath;
+    const fileStats = await stat(target).catch(() => null);
+    if (!fileStats || !fileStats.isFile()) target = resolve(distDir, "index.html");
+
+    const body = await readFile(target);
+    response.writeHead(200, {
+      "Content-Type": contentTypes[extname(target)] || "application/octet-stream",
+      "Cache-Control": extname(target) === ".html" ? "no-cache" : "public, max-age=3600"
+    });
+    response.end(body);
+  } catch {
+    response.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
+    response.end("Not Found");
+  }
+});
+
+server.listen(port, host, () => {
+  console.log(`Oculo web listening at http://${host}:${port}`);
+});

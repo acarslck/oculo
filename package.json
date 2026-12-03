@@ -1,0 +1,15 @@
+{
+  "name": "oculo-web",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --config vite.config.mjs",
+    "build": "vite build --config vite.config.mjs",
+    "preview": "vite preview --config vite.config.mjs",
+    "start": "node server.mjs"
+  },
+  "devDependencies": {
+    "vite": "^5.4.21"
+  }
+}
