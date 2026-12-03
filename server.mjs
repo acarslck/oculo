@@ -3,9 +3,16 @@ import { readFile, stat } from "node:fs/promises";
 import { extname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const distDir = fileURLToPath(new URL("./dist", import.meta.url));
+const rootDir = fileURLToPath(new URL(".", import.meta.url));
+const distDir = resolve(rootDir, "dist");
 const host = process.env.HOST || "localhost";
 const port = Number(process.env.PORT || 3000);
+
+async function ensureBuild() {
+  if (process.env.BUILD_ON_START !== "true") return;
+  const { build } = await import("vite");
+  await build({ configFile: resolve(rootDir, "vite.config.mjs") });
+}
 
 const contentTypes = {
   ".html": "text/html; charset=utf-8",
@@ -57,6 +64,8 @@ const server = createServer(async (request, response) => {
     response.end("Not Found");
   }
 });
+
+await ensureBuild();
 
 server.listen(port, host, () => {
   console.log(`Oculo web listening at http://${host}:${port}`);
