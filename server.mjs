@@ -32,12 +32,17 @@ async function ensureDependencies() {
   }
 
   console.log("[npm install] Installing missing dependencies...");
-  const npmCmd = process.platform === "win32" ? "npm.cmd" : "npm";
-  const { stdout, stderr } = await execFileAsync(
-    npmCmd,
-    ["install", "--no-audit", "--no-fund"],
-    { cwd: rootDir, shell: process.platform === "win32" }
-  );
+  const installEnv = { ...process.env, NODE_ENV: "development" };
+  const cmd = process.platform === "win32" ? "cmd.exe" : "npm";
+  const args =
+    process.platform === "win32"
+      ? ["/d", "/s", "/c", "npm", "install", "--include=dev", "--no-audit", "--no-fund"]
+      : ["install", "--include=dev", "--no-audit", "--no-fund"];
+
+  const { stdout, stderr } = await execFileAsync(cmd, args, {
+    cwd: rootDir,
+    env: installEnv
+  });
   if (stdout.trim()) console.log(`[npm install] ${stdout.trim()}`);
   if (stderr.trim()) console.warn(`[npm install] ${stderr.trim()}`);
 }
