@@ -22,6 +22,26 @@ async function ensureGitPull() {
   }
 }
 
+async function ensureDependencies() {
+  if (process.env.INSTALL_ON_START !== "true") return;
+  try {
+    await import("vite");
+    return;
+  } catch {
+    // Missing dependency; install packages below.
+  }
+
+  console.log("[npm install] Installing missing dependencies...");
+  const npmCmd = process.platform === "win32" ? "npm.cmd" : "npm";
+  const { stdout, stderr } = await execFileAsync(
+    npmCmd,
+    ["install", "--no-audit", "--no-fund"],
+    { cwd: rootDir, shell: process.platform === "win32" }
+  );
+  if (stdout.trim()) console.log(`[npm install] ${stdout.trim()}`);
+  if (stderr.trim()) console.warn(`[npm install] ${stderr.trim()}`);
+}
+
 async function ensureBuild() {
   if (process.env.BUILD_ON_START !== "true") return;
   const { build } = await import("vite");
