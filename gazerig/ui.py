@@ -738,17 +738,7 @@ class MainWindow(QMainWindow):
         self._init_ui()
         self._init_hotkeys()  # Uses GlobalHotkeyManager
 
-        # Live background update check (local disk every 5s + remote GitHub every 30 min)
-        self._running_version = __version__
-        self._notified_update_version = ""
-        self.signal_update_available.connect(self._on_update_available)
-        QTimer.singleShot(1500, self._check_updates_background)
-        self.local_update_timer = QTimer(self)
-        self.local_update_timer.timeout.connect(self._check_local_update_tick)
-        self.local_update_timer.start(5000)
-        self.update_timer = QTimer(self)
-        self.update_timer.timeout.connect(self._check_updates_background)
-        self.update_timer.start(30 * 60 * 1000)
+        # Microsoft Store owns update discovery and installation for MSIX packages.
 
         # Calibration dialog
         self.calibration_dialog = CalibrationOverlay(self.tracker, self.calibrator, self)
@@ -1435,27 +1425,6 @@ class MainWindow(QMainWindow):
         btn = self.btn_hk_rec_capture if action == "recenter" else self.btn_hk_tog_capture
         btn.setEnabled(True)
         QTimer.singleShot(2500, self.lbl_capture_status.hide)
-
-    def _check_local_update_tick(self):
-        from .updater import check_local_update
-        check_local_update(self._running_version, self.signal_update_available.emit)
-
-    def _check_updates_background(self):
-        from .updater import check_for_updates_async
-        check_for_updates_async(self._running_version, self.signal_update_available.emit)
-
-    @Slot(str, str, str)
-    def _on_update_available(self, new_version: str, release_notes: str, download_url: str):
-        if new_version == self._notified_update_version:
-            return
-        self._notified_update_version = new_version
-        dialog = UpdateAvailableDialog(
-            new_version=new_version,
-            release_notes=release_notes,
-            download_url=download_url,
-            parent=self,
-        )
-        dialog.exec()
 
     def _on_weight_changed(self, val: int):
         head = val / 100.0

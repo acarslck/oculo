@@ -8,7 +8,7 @@
   <Identity
     Name="byacar.oculo"
     Publisher="CN=1B418D32-E1DC-4134-86C3-85D5833A95B2"
-    Version="1.5.22.0"
+    Version="1.5.23.0"
     ProcessorArchitecture="x64" />
 
   <Properties>
