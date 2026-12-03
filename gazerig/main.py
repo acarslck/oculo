@@ -12,6 +12,7 @@ import time
 from typing import Optional
 import cv2
 
+from . import __version__
 from .config import load_config
 from .camera import CameraCapture
 from .tracker import GazeTracker, TrackerResult
