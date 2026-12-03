@@ -192,6 +192,7 @@ def build():
         print("==================================================")
     else:
         print("\n[ERROR] Build failed with return code:", res.returncode)
+        raise SystemExit(res.returncode)
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Oculo Standalone EXE Builder")

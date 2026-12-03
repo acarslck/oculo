@@ -59,6 +59,10 @@ Oculo doğrudan TrackIR uyumlu çalıştığı için ek programa gerek yoktur:
 
 > **💡 TruckersMP Uyumluluğu:** Oculo oyun dosyalarını veya oyun belleğini (RAM) modifiye etmez; işletim sisteminde donanımsal bir joystick/TrackIR cihazı gibi görünür. Çok oyunculu modlarda güvenle kullanılabilir.
 
+## Windows MSIX Paketi Oluşturma
+
+Windows 10/11 SDK ve proje bağımlılıkları kurulu bir Windows makinesinde `build_msix.bat` dosyasını çalıştırın. Betik EXE'yi derler ve proje kökünde sürümlü `Oculo-v<version>-x64.msix` dosyasını oluşturur. Yalnızca mevcut `dist\Oculo` çıktısını paketlemek için `build_msix.bat --skip-build` kullanabilirsiniz. Üretilen paket imzasızdır; yan yükleme için ayrıca imzalanması gerekir.
+
 ---
 
 ## 🎛️ Arayüz Ayarları Rehberi
