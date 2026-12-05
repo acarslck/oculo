@@ -46,6 +46,7 @@ body {
   margin: 0;
   min-height: 100vh;
   min-height: 100svh;
+  padding-bottom: 88px;
   display: flex;
   flex-direction: column;
   background:
@@ -326,21 +327,14 @@ h1, h2, h3 {
 
 .download-badge-wrap {
   position: relative;
-  flex: 0 0 168px;
-  width: 168px;
-  height: 50px;
-  border-radius: 10px;
-  overflow: hidden;
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
+  flex: 0 0 200px;
+  width: 200px;
 }
 
 .download-badge {
-  position: absolute;
-  top: 50%;
-  left: 50%;
   display: block;
-  transform: translate(-50%, -50%) scale(0.447, 0.506);
-  transform-origin: center;
+  width: 200px;
+  height: auto;
 }
 
 .button {
@@ -893,12 +887,15 @@ kbd {
 
 /* Footer */
 .site-footer {
-  position: relative;
-  z-index: 1;
-  margin-top: auto;
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 10;
   border-top: 1px solid var(--border);
-  background: rgba(6, 11, 24, 0.72);
-  padding: 28px 0;
+  background: rgba(6, 11, 24, 0.92);
+  backdrop-filter: blur(12px);
+  padding: 16px 0;
 }
 
 .footer-inner {
@@ -930,6 +927,10 @@ kbd {
 
 /* Responsive */
 @media (max-width: 960px) {
+  body {
+    padding-bottom: 120px;
+  }
+
   .hero-grid,
   .specs-layout {
     grid-template-columns: 1fr;
@@ -988,6 +989,10 @@ kbd {
 }
 
 @media (max-width: 520px) {
+  body {
+    padding-bottom: 180px;
+  }
+
   .container,
   .container--narrow {
     width: calc(100% - 28px);

@@ -73,7 +73,6 @@ def build():
         ("drivers/NPClient64.dll", "drivers"),
         ("drivers/NPClient.dll", "drivers"),
         ("assests/images", "assests/images"),
-        ("config.json", "."),
     ]
 
     model_path = os.path.join(base_dir, "models", "face_landmarker.task")
@@ -170,20 +169,13 @@ def build():
             elif os.path.isdir(target_rm):
                 shutil.rmtree(target_rm, ignore_errors=True)
 
-        # Copy config.json to root for user editability, clearing last_seen_version
-        # so the newly built EXE always shows the What's New modal on first launch.
-        cfg_src = os.path.join(base_dir, "config.json")
+        # Ship application defaults rather than the developer's local preferences.
+        from gazerig.config import AppConfig
+
         cfg_dst = os.path.join(output_app_dir, "config.json")
-        if os.path.exists(cfg_src):
-            import json
-            try:
-                with open(cfg_src, "r", encoding="utf-8") as f:
-                    dist_cfg = json.load(f)
-                dist_cfg["last_seen_version"] = ""
-                with open(cfg_dst, "w", encoding="utf-8") as f:
-                    json.dump(dist_cfg, f, indent=2, ensure_ascii=False)
-            except Exception:
-                shutil.copy2(cfg_src, cfg_dst)
+        import json
+        with open(cfg_dst, "w", encoding="utf-8") as f:
+            json.dump(AppConfig().to_dict(), f, indent=2, ensure_ascii=False)
 
         print("\n==================================================")
         print(" [SUCCESS] Build completed successfully!")

@@ -20,7 +20,15 @@ from gazerig.output import UDPOutput
 from gazerig.filters import OneEuroFilter, PoseProcessor, LatencyTracker
 from gazerig.calibration import PolynomialRidgeModel, CalibrationManager
 from gazerig.tracker import GazeTracker
-from gazerig.hotkeys import GlobalHotkeyManager, _JoyInfoEx, _parse_wheel_binding, _wheel_binding_name
+from gazerig.hotkeys import (
+    GlobalHotkeyManager,
+    _JoyInfoEx,
+    _format_hotkey_binding,
+    _parse_hotkey_binding,
+    _parse_wheel_binding,
+    _wheel_binding_name,
+    key_name_to_vk,
+)
 
 
 class TestOculoCore(unittest.TestCase):
@@ -122,6 +130,89 @@ class TestOculoCore(unittest.TestCase):
         self.assertIsNone(_parse_wheel_binding("Direksiyon 0 - Tuş 1"))
         self.assertIsNone(_parse_wheel_binding("Direksiyon 1 - Tuş 33"))
         self.assertIsNone(_parse_wheel_binding("F9"))
+
+    def test_hotkey_combination_parse_and_format(self):
+        parsed = _parse_hotkey_binding("Shift+Ctrl+F9")
+        self.assertEqual(parsed, (("Ctrl", "Shift"), "F9"))
+        self.assertEqual(_format_hotkey_binding(*parsed), "Ctrl+Shift+F9")
+        self.assertEqual(key_name_to_vk("Ctrl+F9"), 0x78)
+        self.assertEqual(_parse_hotkey_binding("Ctrl+Shift+."), (("Ctrl", "Shift"), "."))
+        self.assertEqual(key_name_to_vk("Ctrl+Shift+."), 0xBE)
+        self.assertEqual(
+            _parse_hotkey_binding("Ctrl+Alt+Shift+A"), (("Ctrl", "Alt", "Shift"), "a")
+        )
+        self.assertEqual(key_name_to_vk("Ctrl+Alt+Shift+A"), 0x41)
+        self.assertEqual(key_name_to_vk("Alt+2"), 0x32)
+        self.assertEqual(_parse_hotkey_binding("Ctrl+Num +"), (("Ctrl",), "Num +"))
+        self.assertEqual(
+            _parse_hotkey_binding("Alt+Direksiyon 2 - Tuş 8"),
+            (("Alt",), "Direksiyon 2 - Tuş 8"),
+        )
+        self.assertIsNone(_parse_hotkey_binding("Ctrl+Ctrl+F9"))
+        self.assertIsNone(_parse_hotkey_binding("Meta+F9"))
+
+    def test_hotkey_combination_requires_exact_modifiers(self):
+        class FakeUser32:
+            states = {
+                0xA2: 0x8000,
+                0xA0: 0x8000,
+                0x78: 0x8001,
+                0xBE: 0x8001,
+                0x41: 0x8001,
+            }
+
+            @classmethod
+            def GetAsyncKeyState(cls, vk):
+                return cls.states.get(vk, 0)
+
+        manager = GlobalHotkeyManager.__new__(GlobalHotkeyManager)
+        manager._user32 = FakeUser32()
+
+        self.assertEqual(manager._binding_state("Ctrl+Shift+F9"), (True, True))
+        self.assertEqual(manager._binding_state("Ctrl+Shift+."), (True, True))
+        self.assertEqual(manager._binding_state("Ctrl+F9"), (False, False))
+        self.assertEqual(manager._binding_state("F9"), (False, False))
+        FakeUser32.states[0xA4] = 0x8000
+        self.assertEqual(manager._binding_state("Ctrl+Alt+Shift+A"), (True, True))
+
+    def test_hotkey_character_uses_active_keyboard_layout(self):
+        class FakeUser32:
+            @staticmethod
+            def GetAsyncKeyState(vk):
+                return {0xA2: 0x8000, 0xBA: 0x8001}.get(vk, 0)
+
+            @staticmethod
+            def GetForegroundWindow():
+                return 100
+
+            @staticmethod
+            def GetWindowThreadProcessId(_window, _process_id):
+                return 42
+
+            @staticmethod
+            def GetKeyboardLayout(thread_id):
+                return 0x0411 if thread_id == 42 else None
+
+            @staticmethod
+            def VkKeyScanExW(character, _layout):
+                return 0xBA if character == "ç" else -1
+
+            @staticmethod
+            def MapVirtualKeyExW(_vk, _map_type, _layout):
+                return 0x2E
+
+            @staticmethod
+            def ToUnicodeEx(_vk, _scan, _state, output, _size, _flags, _layout):
+                output[0] = "ç"
+                return 1
+
+        manager = GlobalHotkeyManager.__new__(GlobalHotkeyManager)
+        manager._user32 = FakeUser32()
+
+        layout = manager._active_keyboard_layout()
+        self.assertEqual(manager._key_name_from_vk(0x41, layout), "ç")
+        self.assertEqual(manager._resolve_key_vk("ç", layout), (0xBA, ()))
+        self.assertEqual(manager._binding_state("Ctrl+ç"), (True, True))
 
     def test_wheel_hotkey_reads_button_state(self):
         class FakeWinMM:

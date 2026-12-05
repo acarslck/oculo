@@ -53,8 +53,6 @@ class AppConfig:
     # UI preferences
     preview_enabled: bool = True
     draw_landmarks: bool = True
-    flip_horizontal: bool = True
-    flip_vertical: bool = False
     clean_preview: bool = True
     calibration_file: str = "calibration_profile.json"
 

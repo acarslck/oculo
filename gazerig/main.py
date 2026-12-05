@@ -8,6 +8,7 @@ Usage:
 
 import argparse
 import sys
+import threading
 import time
 from typing import Optional
 import cv2
@@ -152,13 +153,6 @@ def run_gui(config) -> None:
     app = QApplication(sys.argv)
     app.setApplicationName("Oculo")
 
-    # Automatic zero-config simulator integration (ETS2/ATS)
-    try:
-        from .integrations import auto_integrate_games
-        auto_integrate_games()
-    except Exception as e:
-        print(f"[Warning] Auto-integration notice: {e}")
-
     # Load application icon
     icon_candidates = [
         resolve_resource("assests", "images", "oculo_icon.ico"),
@@ -197,23 +191,54 @@ def run_gui(config) -> None:
         height=config.frame_height,
         fps=config.fps
     )
-    tracker = GazeTracker()
     output = UnifiedOutput(mode=config.output_mode, udp_ip=config.udp_ip, udp_port=config.udp_port)
     calibrator = CalibrationManager(profile_path=config.calibration_file)
     latency_tracker = LatencyTracker()
 
-    if not camera.start():
-        print("[Warning] Camera start returned False. Please check camera connection or camera_index in config.json.")
-
     window = MainWindow(
         config=config,
         camera=camera,
-        tracker=tracker,
+        tracker=None,
         output=output,
         calibrator=calibrator,
         latency_tracker=latency_tracker
     )
     window.show()
+
+    startup_cancelled = window.startup_cancelled
+
+    def initialize_runtime() -> None:
+        tracker = None
+        camera_started = False
+        error_message = ""
+        try:
+            camera_started = camera.start()
+            if not camera_started:
+                error_message = "Kamera başlatılamadı. Kamera bağlantısını ve seçili kamerayı kontrol edin."
+
+            if not startup_cancelled.is_set():
+                tracker = GazeTracker()
+        except Exception as e:
+            error_message = f"Başlatma hatası: {e}"
+            print(f"[Error] {error_message}")
+
+        if startup_cancelled.is_set():
+            if tracker is not None:
+                tracker.close()
+            camera.stop()
+            return
+
+        window.signal_runtime_ready.emit(tracker, camera_started, error_message)
+
+    def integrate_games() -> None:
+        try:
+            from .integrations import auto_integrate_games
+            auto_integrate_games()
+        except Exception as e:
+            print(f"[Warning] Auto-integration notice: {e}")
+
+    threading.Thread(target=initialize_runtime, name="OculoStartupThread", daemon=True).start()
+    threading.Thread(target=integrate_games, name="OculoIntegrationThread", daemon=True).start()
 
     sys.exit(app.exec())
 

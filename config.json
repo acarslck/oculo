@@ -23,14 +23,12 @@
   "filter_beta": 0.025,
   "filter_d_cutoff": 1.0,
   "blink_ear_threshold": 0.2,
-  "hotkey_recenter": "Direksiyon 1 - Tuş 18",
+  "hotkey_recenter": "F9",
   "hotkey_toggle_tracking": "F10",
   "preview_enabled": true,
   "draw_landmarks": true,
-  "flip_horizontal": true,
-  "flip_vertical": false,
   "clean_preview": true,
   "calibration_file": "calibration_profile.json",
   "privacy_notice_acknowledged": true,
-  "last_seen_version": "1.5.26"
+  "last_seen_version": "1.5.27"
 }

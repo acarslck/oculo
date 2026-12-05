@@ -24,7 +24,8 @@ try:
     from PySide6.QtWidgets import (
         QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
         QGridLayout, QLabel, QPushButton, QSlider, QCheckBox, QComboBox,
-        QGroupBox, QSpinBox, QDoubleSpinBox, QProgressBar, QDialog, QMessageBox
+        QGroupBox, QSpinBox, QDoubleSpinBox, QProgressBar, QDialog, QMessageBox,
+        QScrollArea, QFrame, QToolButton
     )
 except ImportError:
     # PySide6 will be available once virtualenv finishes installation
@@ -113,7 +114,7 @@ class CalibrationGuideDialog(QDialog):
             QWidget {
                 background-color: #2b2b2b;
                 border: 1px solid #383838;
-                border-radius: 8px;
+                border-radius: 6px;
             }
         """)
         g_layout = QVBoxLayout(guide_box)
@@ -348,7 +349,7 @@ class PrivacyNoticeDialog(QDialog):
             QCheckBox::indicator {
                 width: 18px;
                 height: 18px;
-                border-radius: 4px;
+                border-radius: 6px;
                 border: 1px solid #666666;
                 background-color: #2d2d2d;
             }
@@ -370,7 +371,9 @@ class PrivacyNoticeDialog(QDialog):
         lbl_title.setStyleSheet("font-size: 14pt; font-weight: bold; color: #60cdff;")
         layout.addWidget(lbl_title)
 
-        lbl_brand = QLabel(f"Geliştirici: <b>{__author__}</b> &nbsp;|&nbsp; Sürüm: <b>v{__version__}</b>")
+        lbl_brand = QLabel(
+            f"Hakkında: Oculo <b>v{__version__}</b> &nbsp;|&nbsp; Geliştirici: <b>{__author__}</b>"
+        )
         lbl_brand.setStyleSheet("color: #60cdff; font-size: 9pt; margin-bottom: 4px;")
         layout.addWidget(lbl_brand)
 
@@ -385,7 +388,7 @@ class PrivacyNoticeDialog(QDialog):
             QWidget {
                 background-color: #12281e;
                 border: 1px solid #238636;
-                border-radius: 8px;
+                border-radius: 6px;
             }
         """)
         card_layout = QVBoxLayout(privacy_card)
@@ -412,7 +415,7 @@ class PrivacyNoticeDialog(QDialog):
             QWidget {
                 background-color: #2b2b2b;
                 border: 1px solid #383838;
-                border-radius: 8px;
+                border-radius: 6px;
             }
         """)
         terms_layout = QVBoxLayout(terms_widget)
@@ -548,7 +551,7 @@ class WhatsNewDialog(QDialog):
             QWidget {
                 background-color: #2b2b2b;
                 border: 1px solid #383838;
-                border-radius: 8px;
+                border-radius: 6px;
             }
         """)
         card_layout = QVBoxLayout(card)
@@ -644,7 +647,7 @@ class UpdateAvailableDialog(QDialog):
         layout.addWidget(lbl_sub)
 
         card = QWidget()
-        card.setStyleSheet("background-color: #2b2b2b; border: 1px solid #383838; border-radius: 8px;")
+        card.setStyleSheet("background-color: #2b2b2b; border: 1px solid #383838; border-radius: 6px;")
         c_layout = QVBoxLayout(card)
         c_layout.setContentsMargins(14, 12, 14, 12)
         notes_text = release_notes.strip() if release_notes.strip() else "Performans, kararlılık ve yeni özellik güncellemeleri."
@@ -698,12 +701,13 @@ class MainWindow(QMainWindow):
     signal_toggle = Signal()
     signal_update_available = Signal(str, str, str)
     signal_hotkey_captured = Signal(str, str)
+    signal_runtime_ready = Signal(object, bool, str)
 
     def __init__(
         self,
         config: AppConfig,
         camera: CameraCapture,
-        tracker: GazeTracker,
+        tracker: Optional[GazeTracker],
         output: UnifiedOutput,
         calibrator: CalibrationManager,
         latency_tracker: LatencyTracker
@@ -712,6 +716,7 @@ class MainWindow(QMainWindow):
         self.config = config
         self.camera = camera
         self.tracker = tracker
+        self.startup_cancelled = threading.Event()
         self.output = output
         self.calibrator = calibrator
         self.latency_tracker = latency_tracker
@@ -729,28 +734,45 @@ class MainWindow(QMainWindow):
             beta=self.config.filter_beta
         )
 
-        from gazerig import __version__, __author__
-        self.setWindowTitle(f"Oculo v{__version__} - ETS2/ATS Gaze & Head Tracker | {__author__}")
+        self.setWindowTitle("Oculo")
         self.setFixedSize(1120, 725)
         self.setWindowFlags(Qt.Window | Qt.WindowCloseButtonHint | Qt.WindowMinimizeButtonHint)
         self._set_app_icon()
         self._init_theme()
         self._init_ui()
+        self.signal_runtime_ready.connect(self._on_runtime_ready)
         self._init_hotkeys()  # Uses GlobalHotkeyManager
 
         # Microsoft Store owns update discovery and installation for MSIX packages.
 
-        # Calibration dialog
-        self.calibration_dialog = CalibrationOverlay(self.tracker, self.calibrator, self)
-
-        # Hook calibration predictor if already fitted
-        if self.calibrator.model.is_fitted:
-            self.tracker.calibration_predictor = self.calibrator.predict
+        self.calibration_dialog = None
+        self.btn_recenter.setEnabled(False)
+        self.btn_calibrate.setEnabled(False)
+        self.lbl_status.setText("Oculo başlatılıyor...")
 
         # High-frequency processing timer (~60+ FPS UI refresh)
         self.process_timer = QTimer(self)
         self.process_timer.timeout.connect(self._tracking_loop_tick)
         self.process_timer.start(10)  # Check at 100 Hz for new frame arrivals
+
+    @Slot(object, bool, str)
+    def _on_runtime_ready(self, tracker, camera_started: bool, error_message: str) -> None:
+        self.tracker = tracker
+        if tracker is not None:
+            self.calibration_dialog = CalibrationOverlay(tracker, self.calibrator, self)
+            if self.calibrator.model.is_fitted:
+                tracker.calibration_predictor = self.calibrator.predict
+            self.btn_recenter.setEnabled(True)
+            self.btn_calibrate.setEnabled(True)
+
+        if error_message:
+            self.lbl_status.setText(error_message)
+        elif not camera_started:
+            self.lbl_status.setText("Kamera başlatılamadı.")
+        elif tracker is not None and tracker._init_error:
+            self.lbl_status.setText(f"Takipçi başlatılamadı: {tracker._init_error}")
+        else:
+            self.lbl_status.setText("🟢 Yüz aranıyor")
 
     def _set_app_icon(self):
         from PySide6.QtGui import QIcon
@@ -779,7 +801,7 @@ class MainWindow(QMainWindow):
             QGroupBox {
                 background-color: #2b2b2b;
                 border: 1px solid #383838;
-                border-radius: 8px;
+                border-radius: 6px;
                 margin-top: 11px;
                 padding: 10px 12px 8px 12px;
                 font-weight: 600;
@@ -800,7 +822,7 @@ class MainWindow(QMainWindow):
             QPushButton {
                 background-color: #2d2d2d;
                 border: 1px solid #3c3c3c;
-                border-radius: 5px;
+                border-radius: 6px;
                 padding: 6px 14px;
                 font-weight: 500;
                 font-size: 9.5pt;
@@ -841,6 +863,18 @@ class MainWindow(QMainWindow):
                 border-color: #555555;
             }
 
+            QPushButton#btnLink {
+                background-color: transparent;
+                border: none;
+                color: #aaaaaa;
+                padding: 2px 6px;
+                font-size: 8.5pt;
+            }
+            QPushButton#btnLink:hover {
+                color: #60cdff;
+                text-decoration: underline;
+            }
+
             QPushButton#btnStop {
                 background-color: #c42b1c;
                 border: 1px solid #d83b01;
@@ -861,20 +895,10 @@ class MainWindow(QMainWindow):
                 background-color: #159e15;
             }
 
-            QPushButton#btnCalib {
-                background-color: #2d2d2d;
-                border: 1px solid #60cdff;
-                color: #60cdff;
-                font-weight: 600;
-            }
-            QPushButton#btnCalib:hover {
-                background-color: #363636;
-            }
-
             QPushButton#btnIcon {
                 background-color: #2d2d2d;
                 border: 1px solid #3c3c3c;
-                border-radius: 5px;
+                border-radius: 6px;
                 padding: 0px;
                 font-size: 13px;
                 color: #ffffff;
@@ -900,7 +924,7 @@ class MainWindow(QMainWindow):
                 width: 16px;
                 margin-top: -6px;
                 margin-bottom: -6px;
-                border-radius: 8px;
+                border-radius: 6px;
             }
             QSlider::handle:horizontal:hover {
                 background: #ffffff;
@@ -912,7 +936,7 @@ class MainWindow(QMainWindow):
                 background-color: #2d2d2d;
                 border: 1px solid #3c3c3c;
                 border-bottom: 2px solid #555555;
-                border-radius: 5px;
+                border-radius: 6px;
                 padding: 5px 12px;
                 padding-right: 28px;
                 color: #ffffff;
@@ -960,7 +984,7 @@ class MainWindow(QMainWindow):
             QCheckBox::indicator {
                 width: 18px;
                 height: 18px;
-                border-radius: 4px;
+                border-radius: 6px;
                 border: 1px solid #666666;
                 background-color: #2d2d2d;
             }
@@ -979,7 +1003,7 @@ class MainWindow(QMainWindow):
                 background-color: #2b2b2b;
                 color: #ffffff;
                 border: 1px solid #444444;
-                border-radius: 5px;
+                border-radius: 6px;
                 padding: 4px 8px;
                 font-size: 9pt;
             }
@@ -1003,7 +1027,7 @@ class MainWindow(QMainWindow):
         self.preview_label = QLabel()
         self.preview_label.setFixedSize(500, 375)
         self.preview_label.setAlignment(Qt.AlignCenter)
-        self.preview_label.setStyleSheet("background-color: #141414; border-radius: 8px; border: 1px solid #333333;")
+        self.preview_label.setStyleSheet("background-color: #141414; border-radius: 6px; border: 1px solid #333333;")
         self.preview_label.setText("Önizleme Kapalı veya Kamera Bekleniyor")
         left_pane.addWidget(self.preview_label)
 
@@ -1038,11 +1062,13 @@ class MainWindow(QMainWindow):
         left_pane.addWidget(metrics_box)
         left_pane.addStretch()
 
-        # Quick Control Buttons (Windows 11 Fluent - crisp vector icons)
-        btn_layout = QHBoxLayout()
+        # Session Controls
+        session_box = QGroupBox("Oturum Kontrolleri")
+        btn_layout = QHBoxLayout(session_box)
+        btn_layout.setContentsMargins(8, 8, 8, 8)
         btn_layout.setSpacing(10)
 
-        self.btn_toggle_tracking = QPushButton("  Durdur (F10)")
+        self.btn_toggle_tracking = QPushButton("  Durdur")
         self.btn_toggle_tracking.setIcon(qta.icon("fa5s.pause", color="#ffffff"))
         self.btn_toggle_tracking.setIconSize(QSize(16, 16))
         self.btn_toggle_tracking.setObjectName("btnStop")
@@ -1051,17 +1077,17 @@ class MainWindow(QMainWindow):
         self.btn_toggle_tracking.clicked.connect(self._toggle_tracking)
 
         self.btn_recenter = QPushButton("  Merkezi Sıfırla")
-        self.btn_recenter.setIcon(qta.icon("fa5s.crosshairs", color="#ffffff"))
+        self.btn_recenter.setIcon(qta.icon("fa5s.crosshairs", color="#cccccc"))
         self.btn_recenter.setIconSize(QSize(16, 16))
-        self.btn_recenter.setObjectName("btnPrimary")
+        self.btn_recenter.setObjectName("btnSecondary")
         self.btn_recenter.setMinimumHeight(36)
         self.btn_recenter.setCursor(Qt.PointingHandCursor)
         self.btn_recenter.clicked.connect(self._recenter)
 
         self.btn_calibrate = QPushButton("  Kalibrasyon")
-        self.btn_calibrate.setIcon(qta.icon("fa5s.bullseye", color="#ffffff"))
+        self.btn_calibrate.setIcon(qta.icon("fa5s.bullseye", color="#cccccc"))
         self.btn_calibrate.setIconSize(QSize(16, 16))
-        self.btn_calibrate.setObjectName("btnCalib")
+        self.btn_calibrate.setObjectName("btnSecondary")
         self.btn_calibrate.setMinimumHeight(36)
         self.btn_calibrate.setCursor(Qt.PointingHandCursor)
         self.btn_calibrate.clicked.connect(self._start_calibration)
@@ -1069,11 +1095,21 @@ class MainWindow(QMainWindow):
         btn_layout.addWidget(self.btn_toggle_tracking)
         btn_layout.addWidget(self.btn_recenter)
         btn_layout.addWidget(self.btn_calibrate)
-        left_pane.addLayout(btn_layout)
+        left_pane.addWidget(session_box)
 
         main_layout.addWidget(left_widget)
 
         # RIGHT PANE: Tuning Controls & Configuration (Fixed 550px width)
+        right_container = QWidget()
+        right_container.setFixedWidth(570)
+        right_container_layout = QVBoxLayout(right_container)
+        right_container_layout.setContentsMargins(0, 0, 0, 0)
+        right_container_layout.setSpacing(6)
+
+        right_scroll = QScrollArea()
+        right_scroll.setWidgetResizable(True)
+        right_scroll.setFrameShape(QFrame.NoFrame)
+
         right_widget = QWidget()
         right_widget.setFixedWidth(550)
         right_pane = QVBoxLayout(right_widget)
@@ -1112,24 +1148,19 @@ class MainWindow(QMainWindow):
         cam_picker_layout.addWidget(self.btn_refresh_cam)
         cam_v_layout.addLayout(cam_picker_layout)
 
-        self.chk_flip_h = QCheckBox("Ayna Görünümü")
-        self.chk_flip_h.setChecked(self.config.flip_horizontal)
-        self.chk_flip_h.toggled.connect(self._on_flip_toggled)
-
         self.chk_clean_preview = QCheckBox("Sade Çizim")
         self.chk_clean_preview.setChecked(self.config.clean_preview)
         self.chk_clean_preview.toggled.connect(self._on_clean_preview_toggled)
+        self.chk_clean_preview.setToolTip(
+            "Önizlemede yalnızca temel takip işaretlerini gösterir. Takip ve oyun çıktısını değiştirmez."
+        )
 
         self.chk_preview = QCheckBox("Canlı Önizleme")
         self.chk_preview.setChecked(self.config.preview_enabled)
         self.chk_preview.toggled.connect(self._on_preview_toggled)
-
-        self.chk_flip_v = QCheckBox("Dikey Çevir")
-        self.chk_flip_v.setChecked(self.config.flip_vertical)
-        self.chk_flip_v.toggled.connect(self._on_flip_toggled)
-
-        self.chk_eye_only = QCheckBox("Sadece Göz Takip Modu")
-        self.chk_eye_only.setChecked(self.config.eye_only)
+        self.chk_preview.setToolTip(
+            "Kamera görüntüsünü gösterir. Kapatmak takibi durdurmaz; yalnızca önizleme çizimini kapatır."
+        )
 
         # 2x2 Clean Grid for Checkboxes (equal 50% width columns, no overlap)
         chk_grid = QGridLayout()
@@ -1138,10 +1169,7 @@ class MainWindow(QMainWindow):
         chk_grid.setVerticalSpacing(4)
         chk_grid.setColumnStretch(0, 1)
         chk_grid.setColumnStretch(1, 1)
-        chk_grid.addWidget(self.chk_flip_h, 0, 0)
-        chk_grid.addWidget(self.chk_clean_preview, 0, 1)
-        chk_grid.addWidget(self.chk_preview, 1, 0)
-        chk_grid.addWidget(self.chk_flip_v, 1, 1)
+        chk_grid.addWidget(self.chk_preview, 0, 0)
         cam_v_layout.addLayout(chk_grid)
 
         self.lbl_integration = QLabel("🎮 ETS2 / ATS Oyun Entegrasyonu: Aktif (Doğrudan Bellek Bağlantısı)")
@@ -1151,96 +1179,176 @@ class MainWindow(QMainWindow):
 
         # Head / Eye Weight Slider
         fusion_box = QGroupBox("Füzyon Ağırlığı (Baş vs Göz)")
-        fusion_box.setToolTip("Kamerayı çevirmek için baş hareketinin (%80) ve gözbebeği bakışının (%20) katkısını ayarlar.")
+        fusion_box.setToolTip(
+            "Baş dönüşü ile göz bakışının oyun kamerasına ne kadar katkı vereceğini ayarlar. "
+            "Toplamları daima %100'dür."
+        )
         fusion_layout = QVBoxLayout(fusion_box)
-        fusion_layout.setContentsMargins(10, 10, 10, 8)
-        fusion_layout.setSpacing(4)
-        self.lbl_weights = QLabel(f"Baş Ağırlığı: {self.config.head_weight:.2f} | Göz Ağırlığı: {self.config.eye_weight:.2f}")
+        fusion_layout.setContentsMargins(8, 8, 8, 6)
+        fusion_layout.setSpacing(5)
         self.slider_head_weight = QSlider(Qt.Horizontal)
         self.slider_head_weight.setRange(0, 100)
         self.slider_head_weight.setValue(int(self.config.head_weight * 100))
         self.slider_head_weight.valueChanged.connect(self._on_weight_changed)
-        self.slider_head_weight.setToolTip("Sola çekerseniz baş hareketi baskın olur; sağa çekerseniz göz bebeği hareketi baskın olur.")
+        self.lbl_weights, self.lbl_weights_help = self._make_collapsible_slider(
+            self.slider_head_weight,
+            f"Baş: {self.config.head_weight:.2f} | Göz: {self.config.eye_weight:.2f}",
+            "Baş dönüşü ile göz bakışının oyun kamerasına katkısını ayarlar. "
+            "Göz takibiniz kararsızsa baş ağırlığını yüksek tutun."
+        )
+        self.chk_eye_only = QCheckBox("Yalnızca göz hareketini kullan")
+        self.chk_eye_only.setChecked(self.config.eye_only)
+        self.chk_eye_only.setToolTip(
+            "Baş dönüşünü yok sayar. Yalnızca gözlerinizle bakış yönlendirmesi içindir; "
+            "çoğu kullanıcı için kapalı kalmalıdır."
+        )
         fusion_layout.addWidget(self.lbl_weights)
+        fusion_layout.addWidget(self.lbl_weights_help)
         fusion_layout.addWidget(self.slider_head_weight)
         fusion_layout.addWidget(self.chk_eye_only)
-        right_pane.addWidget(fusion_box)
 
-        # Game Feel (ETS2 Aynalar & Deadzone & Sensitivity)
-        game_box = QGroupBox("Oyun Hissi && Aynalara Bakış (ETS2/ATS)")
-        game_box.setToolTip("Ölü bölge yola bakarken kamerayı sabit tutar.\nHassasiyet ve eğri, yan aynalara bakmayı zahmetsiz kılar.")
+        game_box = QGroupBox("Oyun Hissi")
         game_layout = QGridLayout(game_box)
-        game_layout.setContentsMargins(10, 10, 10, 8)
+        game_layout.setContentsMargins(8, 8, 8, 6)
         game_layout.setVerticalSpacing(5)
+        game_layout.setHorizontalSpacing(8)
+        game_box.setToolTip(
+            "Ölü bölge küçük ve istemsiz hareketleri süzer. Hassasiyet, başınızı çevirdiğinizde "
+            "oyun kamerasının ne kadar döneceğini belirler."
+        )
 
         # Yaw Deadzone
-        self.lbl_dz_yaw = QLabel(f"Ölü Bölge (Yaw): {self.config.deadzone_yaw:.1f}°")
         self.slider_dz_yaw = QSlider(Qt.Horizontal)
         self.slider_dz_yaw.setRange(0, 50)
         self.slider_dz_yaw.setValue(int(self.config.deadzone_yaw * 10))
-        self.slider_dz_yaw.setToolTip("Yola düz bakarken araba sarsıntısından kameranın titremesini önleyen merkez bölge.\nÖnizlemedeki ortadaki yeşil çember bu bölgeyi gösterir (Değiştirdikçe çember büyür/küçülür).")
-        self.slider_dz_yaw.valueChanged.connect(lambda v: self.lbl_dz_yaw.setText(f"Ölü Bölge (Yaw): {v/10.0:.1f}°"))
+        self.lbl_dz_yaw, self.lbl_dz_yaw_help = self._make_collapsible_slider(
+            self.slider_dz_yaw,
+            f"Ölü Bölge: {self.config.deadzone_yaw:.1f}°",
+            "Küçük merkez hareketlerini yok sayar. Artırmak titreşimi azaltır, dönüşü zorlaştırır."
+        )
+        self.lbl_dz_yaw_help.setToolTip(
+            "Başınız bu açıyı aşana kadar oyun kamerası hareket etmez. Artırmak titreşimi azaltır, "
+            "ancak aynalara dönmek için daha fazla baş hareketi gerekir."
+        )
+        self.slider_dz_yaw.valueChanged.connect(lambda v: self.lbl_dz_yaw.setText(f"Ölü Bölge: {v/10.0:.1f}°"))
 
         # Yaw Sensitivity
-        self.lbl_sens_yaw = QLabel(f"Hassasiyet (Yaw): {self.config.sensitivity_yaw:.1f}x")
         self.slider_sens_yaw = QSlider(Qt.Horizontal)
         self.slider_sens_yaw.setRange(5, 50)
         self.slider_sens_yaw.setValue(int(self.config.sensitivity_yaw * 10))
-        self.slider_sens_yaw.setToolTip("Sağa/sola bakış çarpanı. Yüksek tutulduğunda ETS2'de aynalara bakmak çok kolaylaşır.\nÖnizlemede yeşil ok (oyun çıktısı), beyaz oka (ham bakış) göre ne kadar katlandığını gösterir.")
-        self.slider_sens_yaw.valueChanged.connect(lambda v: self.lbl_sens_yaw.setText(f"Hassasiyet (Yaw): {v/10.0:.1f}x"))
+        self.lbl_sens_yaw, self.lbl_sens_yaw_help = self._make_collapsible_slider(
+            self.slider_sens_yaw,
+            f"Sağa/Sola Hassasiyet: {self.config.sensitivity_yaw:.1f}x",
+            "Oyundaki sağ/sol dönüş miktarıdır. Artırmak aynalara dönmeyi kolaylaştırır."
+        )
+        self.lbl_sens_yaw_help.setToolTip(
+            "Sağa/sola dönüş miktarını ayarlar. Artırmak aynalara bakmayı kolaylaştırır; "
+            "azaltmak daha küçük ve hassas dönüş sağlar. Yeşil ok oyun yönünü gösterir."
+        )
+        self.slider_sens_yaw.valueChanged.connect(lambda v: self.lbl_sens_yaw.setText(f"Sağa/Sola Hassasiyet: {v/10.0:.1f}x"))
 
         # Pitch Sensitivity
-        self.lbl_sens_pitch = QLabel(f"Hassasiyet (Pitch): {self.config.sensitivity_pitch:.1f}x")
         self.slider_sens_pitch = QSlider(Qt.Horizontal)
         self.slider_sens_pitch.setRange(5, 40)
         self.slider_sens_pitch.setValue(int(self.config.sensitivity_pitch * 10))
-        self.slider_sens_pitch.setToolTip("Yukarı/aşağı bakış çarpanı (gösterge paneli ve dikiz aynası).")
-        self.slider_sens_pitch.valueChanged.connect(lambda v: self.lbl_sens_pitch.setText(f"Hassasiyet (Pitch): {v/10.0:.1f}x"))
+        self.lbl_sens_pitch, self.lbl_sens_pitch_help = self._make_collapsible_slider(
+            self.slider_sens_pitch,
+            f"Yukarı/Aşağı Hassasiyet: {self.config.sensitivity_pitch:.1f}x",
+            "Oyundaki yukarı/aşağı dönüş miktarıdır; gösterge ve dikiz aynası için kullanılır."
+        )
+        self.lbl_sens_pitch_help.setToolTip(
+            "Yukarı/aşağı bakışın oyun kamerasına ne kadar aktarılacağını ayarlar. "
+            "Artırmak gösterge paneline veya dikiz aynasına bakmayı kolaylaştırır."
+        )
+        self.slider_sens_pitch.valueChanged.connect(lambda v: self.lbl_sens_pitch.setText(f"Yukarı/Aşağı Hassasiyet: {v/10.0:.1f}x"))
 
         # Curve Power (Yaw)
-        self.lbl_curve_yaw = QLabel(f"Eğri Gücü (Yaw): {self.config.curve_power_yaw:.2f}")
         self.slider_curve_yaw = QSlider(Qt.Horizontal)
         self.slider_curve_yaw.setRange(10, 25)
         self.slider_curve_yaw.setValue(int(self.config.curve_power_yaw * 10))
-        self.slider_curve_yaw.setToolTip("Doğrusal olmayan hızlanma eğrisi. Merkezde hassas ve yumuşak kalırken, aynalara doğru baktıkça kafa dönüşünü ivmelendirir.")
-        self.slider_curve_yaw.valueChanged.connect(lambda v: self.lbl_curve_yaw.setText(f"Eğri Gücü (Yaw): {v/10.0:.2f}"))
+        self.lbl_curve_yaw, self.lbl_curve_yaw_help = self._make_collapsible_slider(
+            self.slider_curve_yaw,
+            f"Yatay Dönüş Eğrisi: {self.config.curve_power_yaw:.2f}",
+            "İleri ayar: merkez çevresindeki küçük dönüşleri hassas, büyük dönüşleri daha hızlı yapar. "
+            "1.0 doğrusal tepkidir."
+        )
+        self.slider_curve_yaw.valueChanged.connect(lambda v: self.lbl_curve_yaw.setText(f"Yatay Dönüş Eğrisi: {v/10.0:.2f}"))
 
-        game_layout.addWidget(self.lbl_dz_yaw, 0, 0)
-        game_layout.addWidget(self.slider_dz_yaw, 0, 1)
-        game_layout.addWidget(self.lbl_sens_yaw, 1, 0)
-        game_layout.addWidget(self.slider_sens_yaw, 1, 1)
-        game_layout.addWidget(self.lbl_sens_pitch, 2, 0)
-        game_layout.addWidget(self.slider_sens_pitch, 2, 1)
-        game_layout.addWidget(self.lbl_curve_yaw, 3, 0)
-        game_layout.addWidget(self.slider_curve_yaw, 3, 1)
+        game_layout.addWidget(self.lbl_dz_yaw, 0, 0, 1, 2)
+        game_layout.addWidget(self.lbl_dz_yaw_help, 1, 0, 1, 2)
+        game_layout.addWidget(self.slider_dz_yaw, 2, 0, 1, 2)
+        game_layout.addWidget(self.lbl_sens_yaw, 3, 0, 1, 2)
+        game_layout.addWidget(self.lbl_sens_yaw_help, 4, 0, 1, 2)
+        game_layout.addWidget(self.slider_sens_yaw, 5, 0, 1, 2)
+        game_layout.addWidget(self.lbl_sens_pitch, 6, 0, 1, 2)
+        game_layout.addWidget(self.lbl_sens_pitch_help, 7, 0, 1, 2)
+        game_layout.addWidget(self.slider_sens_pitch, 8, 0, 1, 2)
         right_pane.addWidget(game_box)
 
-        # One Euro Filter Sliders
-        filter_box = QGroupBox("One Euro Titreme Azaltma Filtresi")
-        filter_box.setToolTip("Gözbebeği mikro-titremelerini yok eden adaptif filtre.\nDüşük hızlarda yumuşatır, hızlı dönüşlerde gecikme eklemez.")
-        filter_layout = QGridLayout(filter_box)
-        filter_layout.setContentsMargins(10, 10, 10, 8)
-        filter_layout.setVerticalSpacing(5)
+        # Advanced curve tuning
+        curve_box = QGroupBox("Yatay Dönüş Eğrisi")
+        curve_layout = QGridLayout(curve_box)
+        curve_layout.setContentsMargins(8, 8, 8, 6)
+        curve_layout.setVerticalSpacing(5)
+        curve_layout.addWidget(self.lbl_curve_yaw, 0, 0, 1, 2)
+        curve_layout.addWidget(self.lbl_curve_yaw_help, 1, 0, 1, 2)
+        curve_layout.addWidget(self.slider_curve_yaw, 2, 0, 1, 2)
 
-        self.lbl_filter_min = QLabel(f"Min Cutoff: {self.config.filter_min_cutoff:.2f} Hz")
+        # Advanced filter tuning
+        filter_box = QGroupBox("One Euro Titreme Azaltma Filtresi")
+        filter_box.setToolTip(
+            "Takipteki küçük titreşimleri azaltır. Fazla yumuşatma hareketi geciktirebilir; "
+            "önce varsayılan değerleri kullanmanız önerilir."
+        )
+        filter_layout = QGridLayout(filter_box)
+        filter_layout.setContentsMargins(8, 8, 8, 6)
+        filter_layout.setVerticalSpacing(5)
+        filter_layout.setHorizontalSpacing(8)
+
         self.slider_filter_min = QSlider(Qt.Horizontal)
         self.slider_filter_min.setRange(1, 30)
         self.slider_filter_min.setValue(int(self.config.filter_min_cutoff * 10))
-        self.slider_filter_min.setToolTip("Düşük hızlardaki filtre eşiği. Değer düştükçe titreme azalır ve görüntü pürüzsüzleşir.")
-        self.slider_filter_min.valueChanged.connect(lambda v: self.lbl_filter_min.setText(f"Min Cutoff: {v/10.0:.2f} Hz"))
+        self.lbl_filter_min, self.lbl_filter_min_help = self._make_collapsible_slider(
+            self.slider_filter_min,
+            f"Titreme Azaltma: {self.config.filter_min_cutoff:.2f} Hz",
+            "Düşük hızlarda ne kadar yumuşatma uygulanacağını belirler. Azaltmak titreşimi azaltır "
+            "ama tepkiyi yavaşlatabilir."
+        )
+        self.slider_filter_min.valueChanged.connect(lambda v: self.lbl_filter_min.setText(f"Titreme Azaltma: {v/10.0:.2f} Hz"))
 
-        self.lbl_filter_beta = QLabel(f"Beta (Hız Faktörü): {self.config.filter_beta:.3f}")
         self.slider_filter_beta = QSlider(Qt.Horizontal)
         self.slider_filter_beta.setRange(1, 100)
         self.slider_filter_beta.setValue(int(self.config.filter_beta * 1000))
-        self.slider_filter_beta.setToolTip("Ani kafa ve göz hareketlerindeki hız tepkisi. Yüksek değerler hızlı hareketlerde sıfır gecikme sağlar.")
-        self.slider_filter_beta.valueChanged.connect(lambda v: self.lbl_filter_beta.setText(f"Beta (Hız Faktörü): {v/1000.0:.3f}"))
+        self.lbl_filter_beta, self.lbl_filter_beta_help = self._make_collapsible_slider(
+            self.slider_filter_beta,
+            f"Hız Tepkisi: {self.config.filter_beta:.3f}",
+            "Hızlı dönüşlerde filtrenin ne kadar gevşeyeceğini ayarlar. Yükseltmek hızlı harekete tepkiyi artırır."
+        )
+        self.slider_filter_beta.valueChanged.connect(lambda v: self.lbl_filter_beta.setText(f"Hız Tepkisi: {v/1000.0:.3f}"))
 
-        filter_layout.addWidget(self.lbl_filter_min, 0, 0)
-        filter_layout.addWidget(self.slider_filter_min, 0, 1)
-        filter_layout.addWidget(self.lbl_filter_beta, 1, 0)
-        filter_layout.addWidget(self.slider_filter_beta, 1, 1)
-        right_pane.addWidget(filter_box)
+        filter_layout.addWidget(self.lbl_filter_min, 0, 0, 1, 2)
+        filter_layout.addWidget(self.lbl_filter_min_help, 1, 0, 1, 2)
+        filter_layout.addWidget(self.slider_filter_min, 2, 0, 1, 2)
+        filter_layout.addWidget(self.lbl_filter_beta, 3, 0, 1, 2)
+        filter_layout.addWidget(self.lbl_filter_beta_help, 4, 0, 1, 2)
+        filter_layout.addWidget(self.slider_filter_beta, 5, 0, 1, 2)
+        self.btn_advanced_settings = QPushButton("Gelişmiş ayarları göster")
+        self.btn_advanced_settings.setCheckable(True)
+        self.btn_advanced_settings.setToolTip(
+            "Baş-göz karışımı, dönüş eğrisi, titreşim filtresi ve önizleme görünümünü açar. "
+            "Bu seçenekler çoğu kullanıcı için varsayılan kalmalıdır."
+        )
+        self.advanced_settings = QWidget()
+        advanced_layout = QVBoxLayout(self.advanced_settings)
+        advanced_layout.setContentsMargins(2, 2, 8, 2)
+        advanced_layout.setSpacing(6)
+        advanced_layout.addWidget(fusion_box)
+        advanced_layout.addWidget(curve_box)
+        advanced_layout.addWidget(filter_box)
+        advanced_layout.addWidget(self.chk_clean_preview)
+        advanced_layout.addStretch()
+        self.advanced_settings.hide()
+        self.btn_advanced_settings.toggled.connect(self._toggle_advanced_settings)
 
         # ── Tuş Atama (Minimal Single-Row Hotkey Assignment) ───────────────
         hotkey_box = QGroupBox("Kısayol Tuşları")
@@ -1273,7 +1381,7 @@ class MainWindow(QMainWindow):
         self.btn_hk_rec_capture = QPushButton()
         self.btn_hk_rec_capture.setIcon(qta.icon("fa5s.keyboard", color="#aaaaaa"))
         self.btn_hk_rec_capture.setIconSize(QSize(13, 13))
-        self.btn_hk_rec_capture.setToolTip("Merkezi sıfırlama tuşunu veya direksiyon düğmesini basarak ata")
+        self.btn_hk_rec_capture.setToolTip("Tek tuş, Ctrl/Alt/Shift + ana tuş veya direksiyon düğmesi ata")
         self.btn_hk_rec_capture.setFixedSize(28, 28)
         self.btn_hk_rec_capture.setObjectName("btnIcon")
         self.btn_hk_rec_capture.clicked.connect(lambda: self._start_key_capture("recenter"))
@@ -1299,7 +1407,7 @@ class MainWindow(QMainWindow):
         self.btn_hk_tog_capture = QPushButton()
         self.btn_hk_tog_capture.setIcon(qta.icon("fa5s.keyboard", color="#aaaaaa"))
         self.btn_hk_tog_capture.setIconSize(QSize(13, 13))
-        self.btn_hk_tog_capture.setToolTip("Takibi durdur/başlat tuşunu veya direksiyon düğmesini basarak ata")
+        self.btn_hk_tog_capture.setToolTip("Tek tuş, Ctrl/Alt/Shift + ana tuş veya direksiyon düğmesi ata")
         self.btn_hk_tog_capture.setFixedSize(28, 28)
         self.btn_hk_tog_capture.setObjectName("btnIcon")
         self.btn_hk_tog_capture.clicked.connect(lambda: self._start_key_capture("toggle"))
@@ -1311,6 +1419,12 @@ class MainWindow(QMainWindow):
         hotkey_row.addWidget(self.combo_hk_toggle, 1)
         hotkey_row.addWidget(self.btn_hk_tog_capture)
         hotkey_v.addLayout(hotkey_row)
+
+        self.lbl_hotkey_help = QLabel()
+        self.lbl_hotkey_help.setWordWrap(True)
+        self.lbl_hotkey_help.setStyleSheet("color: #aaaaaa; font-size: 8.5pt;")
+        hotkey_v.addWidget(self.lbl_hotkey_help)
+        self._update_hotkey_help()
 
         lbl_hotkey_admin_note = QLabel(
             "Yönetici olarak çalıştırılan oyunlarda kısayolların sorunsuz çalışabilmesi için <b>Oculo</b>'yu da yönetici olarak çalıştırmanız gerekir."
@@ -1326,7 +1440,8 @@ class MainWindow(QMainWindow):
         hotkey_v.addWidget(self.lbl_capture_status)
 
         right_pane.addWidget(hotkey_box)
-
+        right_pane.addWidget(self.btn_advanced_settings)
+        right_pane.addWidget(self.advanced_settings)
         right_pane.addStretch()
 
         # ── Action Buttons (Save & Reset & Privacy) ─────────────────────────
@@ -1349,20 +1464,24 @@ class MainWindow(QMainWindow):
         self.btn_reset_defaults.setCursor(Qt.PointingHandCursor)
         self.btn_reset_defaults.clicked.connect(self._reset_to_defaults)
 
-        self.btn_privacy = QPushButton("  Gizlilik && Koşullar")
-        self.btn_privacy.setIcon(qta.icon("fa5s.shield-alt", color="#aaaaaa"))
-        self.btn_privacy.setIconSize(QSize(14, 14))
-        self.btn_privacy.setObjectName("btnSecondary")
-        self.btn_privacy.setMinimumHeight(36)
+        self.btn_privacy = QPushButton("Gizlilik && Koşullar")
+        self.btn_privacy.setObjectName("btnLink")
+        self.btn_privacy.setFlat(True)
+        self.btn_privacy.setMinimumHeight(24)
         self.btn_privacy.setCursor(Qt.PointingHandCursor)
         self.btn_privacy.clicked.connect(self._show_privacy_dialog)
 
         btn_action_layout.addWidget(self.btn_save)
         btn_action_layout.addWidget(self.btn_reset_defaults)
-        btn_action_layout.addWidget(self.btn_privacy)
-        right_pane.addLayout(btn_action_layout)
+        privacy_link_layout = QHBoxLayout()
+        privacy_link_layout.addStretch()
+        privacy_link_layout.addWidget(self.btn_privacy)
 
-        main_layout.addWidget(right_widget)
+        right_scroll.setWidget(right_widget)
+        right_container_layout.addWidget(right_scroll, 1)
+        right_container_layout.addLayout(btn_action_layout)
+        right_container_layout.addLayout(privacy_link_layout)
+        main_layout.addWidget(right_container)
 
     def _init_hotkeys(self):
         """Uses GlobalHotkeyManager (100 Hz Windows GetAsyncKeyState) for guaranteed in-game hotkey capture."""
@@ -1380,18 +1499,30 @@ class MainWindow(QMainWindow):
             initial_toggle_key=tog_key,
         )
         self.hotkey_manager.start()
+        self._update_recenter_btn_label()
+        self._update_toggle_btn_label()
 
     def _on_hotkey_recenter_changed(self, key_name: str):
         self.config.hotkey_recenter = key_name
         if hasattr(self, "hotkey_manager"):
             self.hotkey_manager.set_recenter_key(key_name)
         self._update_recenter_btn_label()
+        self._update_hotkey_help()
 
     def _on_hotkey_toggle_changed(self, key_name: str):
         self.config.hotkey_toggle_tracking = key_name
         if hasattr(self, "hotkey_manager"):
             self.hotkey_manager.set_toggle_key(key_name)
         self._update_toggle_btn_label()
+        self._update_hotkey_help()
+
+    def _update_hotkey_help(self):
+        self.lbl_hotkey_help.setText(
+            f"{self.config.hotkey_recenter} merkezi sıfırlar; "
+            f"{self.config.hotkey_toggle_tracking} takibi açar/kapatır.\n"
+            "Atamak için klavye simgesine tıklayıp tek tuşa, Ctrl/Alt/Shift ile ana tuşa "
+            "birlikte veya direksiyon düğmesine basın."
+        )
 
     def _update_recenter_btn_label(self):
         key = getattr(self.config, "hotkey_recenter", "F9")
@@ -1402,10 +1533,12 @@ class MainWindow(QMainWindow):
         self.btn_toggle_tracking.setToolTip(f"Takibi durdur/başlat — kısayol: {key}")
 
     def _start_key_capture(self, action: str):
-        """Begins interactive key capture: user presses any key and it is assigned."""
+        """Begins interactive capture for a key, combination, or wheel button."""
         if not hasattr(self, "hotkey_manager"):
             return
-        self.lbl_capture_status.setText("Şimdi bir tuşa veya direksiyon düğmesine basın...")
+        self.lbl_capture_status.setText(
+            "Tek tuşa, Ctrl/Alt/Shift ile ana tuşa birlikte veya direksiyon düğmesine basın..."
+        )
         self.lbl_capture_status.show()
         btn = self.btn_hk_rec_capture if action == "recenter" else self.btn_hk_tog_capture
         btn.setEnabled(False)
@@ -1429,7 +1562,35 @@ class MainWindow(QMainWindow):
     def _on_weight_changed(self, val: int):
         head = val / 100.0
         eye = 1.0 - head
-        self.lbl_weights.setText(f"Baş Ağırlığı: {head:.2f} | Göz Ağırlığı: {eye:.2f}")
+        self.lbl_weights.setText(f"Baş: {head:.2f} | Göz: {eye:.2f}")
+
+    def _make_collapsible_slider(self, slider, value_text: str, explanation: str):
+        toggle = QToolButton()
+        toggle.setText(value_text)
+        toggle.setCheckable(True)
+        toggle.setAutoRaise(True)
+        toggle.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
+        toggle.setArrowType(Qt.RightArrow)
+        toggle.setStyleSheet(
+            "QToolButton { color: #e0e0e0; text-align: left; font-weight: 500; }"
+            "QToolButton:hover { color: #60cdff; }"
+        )
+        toggle.setToolTip("Ayar sürgüsünü göstermek veya gizlemek için tıklayın.")
+
+        description = QLabel(explanation)
+        description.setWordWrap(True)
+        description.setContentsMargins(0, 3, 0, 4)
+        description.setStyleSheet("color: #aaaaaa; font-size: 9pt;")
+
+        slider.hide()
+
+        def set_expanded(expanded: bool):
+            description.setVisible(not expanded)
+            slider.setVisible(expanded)
+            toggle.setArrowType(Qt.DownArrow if expanded else Qt.RightArrow)
+
+        toggle.toggled.connect(set_expanded)
+        return toggle, description
 
     def _on_camera_changed(self, idx: int):
         cam_idx = self.combo_cam.currentData()
@@ -1460,17 +1621,21 @@ class MainWindow(QMainWindow):
             self.preview_label.setPixmap(QPixmap())
             self.preview_label.setText("Önizleme Devre Dışı (Düşük Gecikme Modu)")
 
-    def _on_flip_toggled(self):
-        self.config.flip_horizontal = self.chk_flip_h.isChecked()
-        self.config.flip_vertical = self.chk_flip_v.isChecked()
-        save_config(self.config)
-
     def _on_clean_preview_toggled(self, checked: bool):
         self.config.clean_preview = checked
         save_config(self.config)
 
+    @Slot(bool)
+    def _toggle_advanced_settings(self, expanded: bool):
+        self.advanced_settings.setVisible(expanded)
+        self.btn_advanced_settings.setText(
+            "Gelişmiş ayarları gizle" if expanded else "Gelişmiş ayarları göster"
+        )
+
     @Slot()
     def _recenter(self):
+        if self.tracker is None:
+            return
         self.tracker.reset_center()
         self.yaw_filter.reset()
         self.pitch_filter.reset()
@@ -1509,6 +1674,8 @@ class MainWindow(QMainWindow):
 
     @Slot()
     def _start_calibration(self):
+        if self.calibration_dialog is None:
+            return
         guide = CalibrationGuideDialog(parent=self)
         if guide.exec() == QDialog.Accepted:
             self.calibration_dialog.start_calibration()
@@ -1521,7 +1688,8 @@ class MainWindow(QMainWindow):
         reply = QMessageBox.question(
             self,
             "Ayarları Sıfırla",
-            "Tüm hassasiyet, filtre ve ölü bölge ayarlarını fabrika varsayılanlarına döndürmek istiyor musunuz?",
+            "Temel, gelişmiş ayarlarınızı ve kısayol tuşlarınızı fabrika varsayılanlarına "
+            "döndürmek istiyor musunuz?",
             QMessageBox.Yes | QMessageBox.No,
             QMessageBox.No
         )
@@ -1538,13 +1706,28 @@ class MainWindow(QMainWindow):
             self.slider_filter_min.setValue(int(defaults.filter_min_cutoff * 10))
             self.slider_filter_beta.setValue(int(defaults.filter_beta * 1000))
             self.chk_preview.setChecked(defaults.preview_enabled)
-            self.chk_flip_h.setChecked(defaults.flip_horizontal)
-            self.chk_flip_v.setChecked(defaults.flip_vertical)
             self.chk_clean_preview.setChecked(defaults.clean_preview)
+
+            for index in range(self.combo_hk_recenter.count()):
+                if (
+                    self.combo_hk_recenter.itemText(index).casefold()
+                    == defaults.hotkey_recenter.casefold()
+                ):
+                    self.combo_hk_recenter.setCurrentIndex(index)
+                    break
+            for index in range(self.combo_hk_toggle.count()):
+                if (
+                    self.combo_hk_toggle.itemText(index).casefold()
+                    == defaults.hotkey_toggle_tracking.casefold()
+                ):
+                    self.combo_hk_toggle.setCurrentIndex(index)
+                    break
 
             self._save_settings(show_popup=False)
             self.lbl_status.setText("Durum: Ayarlar Varsayılana Sıfırlandı")
-            QMessageBox.information(self, "Bilgi", "Ayarlar varsayılan değerlere başarıyla sıfırlandı.")
+            QMessageBox.information(
+                self, "Bilgi", "Ayarlar ve kısayol tuşları varsayılan değerlere sıfırlandı."
+            )
 
     def _save_settings(self, show_popup: bool = True):
         self.config.head_weight = self.slider_head_weight.value() / 100.0
@@ -1557,8 +1740,6 @@ class MainWindow(QMainWindow):
         self.config.filter_min_cutoff = self.slider_filter_min.value() / 10.0
         self.config.filter_beta = self.slider_filter_beta.value() / 1000.0
         self.config.preview_enabled = self.chk_preview.isChecked()
-        self.config.flip_horizontal = self.chk_flip_h.isChecked()
-        self.config.flip_vertical = self.chk_flip_v.isChecked()
         self.config.clean_preview = self.chk_clean_preview.isChecked()
         # Hotkey assignments
         self.config.hotkey_recenter = self.combo_hk_recenter.currentText()
@@ -1569,6 +1750,9 @@ class MainWindow(QMainWindow):
 
     def _tracking_loop_tick(self):
         """Grabs latest camera frame, processes tracking, sends UDP, and calculates end-to-end latency."""
+        if self.tracker is None:
+            return
+
         frame, capture_ts, frame_id = self.camera.get_latest_frame(self.last_frame_id)
         if frame is None or frame_id == self.last_frame_id:
             return
@@ -1662,11 +1846,6 @@ class MainWindow(QMainWindow):
         # Update Preview widget if enabled
         if is_preview and result.annotated_frame is not None:
             vis = result.annotated_frame
-            # Mirror/flip only the visual preview for intuitive selfie perspective
-            if self.chk_flip_h.isChecked():
-                vis = cv2.flip(vis, 1)
-            if self.chk_flip_v.isChecked():
-                vis = cv2.flip(vis, 0)
 
             h, w = vis.shape[:2]
             cx, cy = w // 2, h // 2
@@ -1674,9 +1853,6 @@ class MainWindow(QMainWindow):
             dz_rx = max(6, int(dz_yaw * 10))
             dz_ry = max(6, int(self.config.deadzone_pitch * 10))
             in_deadzone = (abs(result.final_yaw) <= dz_yaw) and (abs(result.final_pitch) <= self.config.deadzone_pitch)
-
-            # Arrow sign aligns with displayed mirror face orientation
-            vis_arrow_dir_x = 1 if self.chk_flip_h.isChecked() else -1
 
             if is_clean:
                 # Minimalist, clean and modern visual style
@@ -1687,7 +1863,7 @@ class MainWindow(QMainWindow):
 
                 # Single, clean output direction arrow (only when moving outside deadzone)
                 if not in_deadzone or abs(shaped_yaw) > 1.0 or abs(shaped_pitch) > 1.0:
-                    out_arrow_x = int(cx + (shaped_yaw * vis_arrow_dir_x) * 2.5)
+                    out_arrow_x = int(cx + shaped_yaw * 2.5)
                     out_arrow_y = int(cy + shaped_pitch * 2.5)
                     cv2.arrowedLine(vis, (cx, cy), (out_arrow_x, out_arrow_y), (0, 255, 100), 2, tipLength=0.25)
             else:
@@ -1702,13 +1878,13 @@ class MainWindow(QMainWindow):
                     cv2.putText(vis, "HAREKET AKTIF", (cx - 50, cy + dz_ry + 18),
                                 cv2.FONT_HERSHEY_SIMPLEX, 0.42, (0, 200, 255), 1)
 
-                raw_arrow_x = int(cx + (result.final_yaw * vis_arrow_dir_x) * 2.5)
+                raw_arrow_x = int(cx + result.final_yaw * 2.5)
                 raw_arrow_y = int(cy + result.final_pitch * 2.5)
                 cv2.arrowedLine(vis, (cx, cy), (raw_arrow_x, raw_arrow_y), (200, 200, 200), 1, tipLength=0.2)
                 cv2.putText(vis, f"Ham:{result.final_yaw:+.1f}", (raw_arrow_x + 5, raw_arrow_y),
                             cv2.FONT_HERSHEY_SIMPLEX, 0.38, (200, 200, 200), 1)
 
-                out_arrow_x = int(cx + (shaped_yaw * vis_arrow_dir_x) * 2.5)
+                out_arrow_x = int(cx + shaped_yaw * 2.5)
                 out_arrow_y = int(cy + shaped_pitch * 2.5)
                 cv2.arrowedLine(vis, (cx, cy), (out_arrow_x, out_arrow_y), (0, 255, 100), 3, tipLength=0.25)
                 cv2.putText(vis, f"Oyun:{shaped_yaw:+.1f}", (out_arrow_x + 5, out_arrow_y + 12),
@@ -1739,10 +1915,12 @@ class MainWindow(QMainWindow):
             self.preview_label.setPixmap(pix)
 
     def closeEvent(self, event):
+        self.startup_cancelled.set()
         if hasattr(self, "hotkey_manager"):
             self.hotkey_manager.stop()
         self.process_timer.stop()
         self.camera.stop()
-        self.tracker.close()
+        if self.tracker is not None:
+            self.tracker.close()
         self.output.close()
         event.accept()
