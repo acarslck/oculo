@@ -124,6 +124,15 @@ class TestOculoCore(unittest.TestCase):
             if os.path.exists(tmp_path):
                 os.remove(tmp_path)
 
+    def test_frozen_config_uses_local_app_data(self):
+        """Packaged builds store preferences outside the read-only application folder."""
+        from gazerig.paths import get_config_path
+
+        with patch("gazerig.paths.sys.frozen", True, create=True):
+            with patch.dict(os.environ, {"LOCALAPPDATA": tempfile.gettempdir()}, clear=False):
+                expected = os.path.join(tempfile.gettempdir(), "Oculo", "config.json")
+                self.assertEqual(get_config_path(), expected)
+
     def test_theme_stylesheet_conversion_round_trip(self):
         stylesheet = " ".join(
             f"color: {color};" for color in _DARK_TO_LIGHT_COLORS

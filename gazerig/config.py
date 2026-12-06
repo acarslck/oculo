@@ -5,6 +5,8 @@ Stores user preferences, camera settings, calibration, filter parameters, and UD
 from dataclasses import dataclass, asdict
 import json
 import os
+import sys
+import tempfile
 from typing import Any, Dict
 
 
@@ -79,6 +81,23 @@ CONFIG_PATH = get_config_path()
 def load_config(path: str = None) -> AppConfig:
     if path is None:
         path = get_config_path()
+        if getattr(sys, "frozen", False):
+            # Frozen builds may expose a legacy config beside the executable.
+            exe_legacy_path = os.path.join(
+                os.path.dirname(os.path.abspath(sys.executable)),
+                "config.json",
+            )
+            if not os.path.exists(path):
+                for candidate in (exe_legacy_path,):
+                    if os.path.isfile(candidate):
+                        try:
+                            with open(candidate, "r", encoding="utf-8") as f:
+                                data = json.load(f)
+                            config = AppConfig.from_dict(data)
+                            save_config(config, path)
+                            return config
+                        except Exception as e:
+                            print(f"[Config] Error migrating config from {candidate}: {e}")
     if os.path.exists(path):
         try:
             with open(path, "r", encoding="utf-8") as f:
@@ -92,10 +111,29 @@ def load_config(path: str = None) -> AppConfig:
 def save_config(config: AppConfig, path: str = None) -> bool:
     if path is None:
         path = get_config_path()
+    parent = os.path.dirname(path)
+    temp_path = None
     try:
-        with open(path, "w", encoding="utf-8") as f:
+        if parent:
+            os.makedirs(parent, exist_ok=True)
+
+        fd, temp_path = tempfile.mkstemp(
+            prefix=".oculo-",
+            suffix=".json",
+            dir=parent or None,
+            text=True,
+        )
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
             json.dump(config.to_dict(), f, indent=2, ensure_ascii=False)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(temp_path, path)
         return True
     except Exception as e:
+        if temp_path and os.path.exists(temp_path):
+            try:
+                os.remove(temp_path)
+            except Exception:
+                pass
         print(f"[Config] Error saving config to {path}: {e}")
         return False

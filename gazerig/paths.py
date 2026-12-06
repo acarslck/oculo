@@ -72,7 +72,12 @@ def get_drivers_dir() -> str:
 
 
 def get_config_path() -> str:
-    """Returns path to config.json.
-    Always prioritizes config.json next to the executable/project root for user editability.
-    """
+    """Returns a writable path to config.json."""
+    if getattr(sys, "frozen", False):
+        appdata = os.getenv("LOCALAPPDATA")
+        if not appdata:
+            appdata = os.path.join(os.path.expanduser("~"), "AppData", "Local")
+        return os.path.join(appdata, "Oculo", "config.json")
+
+    # In development, keep settings beside the project root.
     return os.path.join(get_base_dir(), "config.json")
