@@ -7,7 +7,10 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import tempfile
 import xml.etree.ElementTree as ET
+import zipfile
+import zlib
 
 from gazerig import __version__
 
@@ -91,6 +94,22 @@ def _prepare_package(version: str) -> None:
     tree.write(PACKAGE_DIR / "AppxManifest.xml", encoding="utf-8", xml_declaration=True)
 
 
+def _validate_package(package_path: Path) -> None:
+    required_files = {"[Content_Types].xml", "AppxBlockMap.xml", "AppxManifest.xml"}
+    try:
+        with zipfile.ZipFile(package_path) as package:
+            missing_files = required_files.difference(package.namelist())
+            if missing_files:
+                raise RuntimeError(
+                    f"MSIX package is missing required files: {', '.join(sorted(missing_files))}"
+                )
+            corrupt_file = package.testzip()
+            if corrupt_file:
+                raise RuntimeError(f"MSIX package contains a corrupt file: {corrupt_file}")
+    except (OSError, zipfile.BadZipFile, zlib.error) as exc:
+        raise RuntimeError(f"MSIX package validation failed: {exc}") from exc
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Build Oculo and package it as an MSIX.")
     parser.add_argument(
@@ -112,23 +131,38 @@ def main() -> int:
         version = _package_version()
         _prepare_package(version)
         output_path = BASE_DIR / f"Oculo-v{__version__}-x64.msix"
-        result = subprocess.run(
-            [
-                _find_makeappx(),
-                "pack",
-                "/d",
-                str(PACKAGE_DIR),
-                "/p",
-                str(output_path),
-                "/o",
-            ],
-            cwd=BASE_DIR,
-            capture_output=True,
-            text=True,
-        )
-        if result.returncode:
-            details = result.stderr or result.stdout
-            raise RuntimeError(f"MakeAppx failed with exit code {result.returncode}.\n{details}")
+        with tempfile.NamedTemporaryFile(
+            prefix=f".{output_path.stem}.",
+            suffix=".msix",
+            dir=BASE_DIR,
+            delete=False,
+        ) as temp_file:
+            temp_path = Path(temp_file.name)
+        try:
+            result = subprocess.run(
+                [
+                    _find_makeappx(),
+                    "pack",
+                    "/d",
+                    str(PACKAGE_DIR),
+                    "/p",
+                    str(temp_path),
+                    "/o",
+                ],
+                cwd=BASE_DIR,
+                capture_output=True,
+                text=True,
+            )
+            if result.returncode:
+                details = result.stderr or result.stdout
+                raise RuntimeError(
+                    f"MakeAppx failed with exit code {result.returncode}.\n{details}"
+                )
+            _validate_package(temp_path)
+            os.replace(temp_path, output_path)
+        finally:
+            if temp_path.exists():
+                temp_path.unlink()
     except (FileNotFoundError, RuntimeError, ValueError, subprocess.CalledProcessError) as exc:
         print(f"[ERROR] MSIX build failed: {exc}", file=sys.stderr)
         return getattr(exc, "returncode", 1) or 1
