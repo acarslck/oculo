@@ -63,6 +63,10 @@ Oculo doğrudan TrackIR uyumlu çalıştığı için ek programa gerek yoktur:
 
 Windows 10/11 SDK ve proje bağımlılıkları kurulu bir Windows makinesinde `build_msix.bat` dosyasını çalıştırın. Betik EXE'yi derler ve proje kökünde sürümlü `Oculo-v<version>-x64.msix` dosyasını oluşturur. Yalnızca mevcut `dist\Oculo` çıktısını paketlemek için `build_msix.bat --skip-build` kullanabilirsiniz. Üretilen paket imzasızdır; yan yükleme için ayrıca imzalanması gerekir.
 
+## Sürüm Yayınlama
+
+`python release_with_notes.py` komutuyla sürüm türünü seçin. Script, son sürüm etiketinden sonraki commit mesajlarından ve henüz commit edilmemiş dosyalardan sürüm notlarını otomatik oluşturup `gazerig/changelog.py` dosyasına ekler; ardından `release.bat` ve `build_msix.bat` dosyalarını çalıştırır. `release.bat` sürümü artırır, commit edip GitHub'a gönderir.
+
 ---
 
 ## 🎛️ Arayüz Ayarları Rehberi

@@ -10,6 +10,7 @@ Features:
 """
 
 import os
+import re
 import sys
 import threading
 import time
@@ -41,6 +42,63 @@ from .paths import resolve_resource
 from .hotkeys import GlobalHotkeyManager, SUPPORTED_KEYS
 
 
+_DARK_TO_LIGHT_COLORS = {
+    "#202020": "#f8fafc",
+    "#2b2b2b": "#fcfcfc",
+    "#2d2d2d": "#f1f5f9",
+    "#383838": "#d1d5db",
+    "#3c3c3c": "#cbd5e0",
+    "#4d4d4d": "#94a3b9",
+    "#141414": "#e2e8f1",
+    "#262626": "#f8f8f8",
+    "#333333": "#cbd5e1",
+    "#484848": "#94a3b8",
+    "#555555": "#64748b",
+    "#666666": "#cbd5e2",
+    "#888888": "#a0aec0",
+    "#353535": "#eef2f7",
+    "#222222": "#e2e8f2",
+    "#444444": "#b8c2cf",
+    "#ffffff": "#111827",
+    "#cccccc": "#4b5563",
+    "#aaaaaa": "#64748c",
+    "#a0a0a0": "#6b7280",
+    "#d0d0d0": "#475569",
+    "#e0e0e0": "#334155",
+    "#f3f4f6": "#1f2937",
+    "#e2e8f0": "#374151",
+    "#d1fae5": "#14532d",
+    "#12281e": "#ecfdf5",
+    "#4ade80": "#15803d",
+    "#fbbf24": "#b45309",
+    "#ffff00": "#854d0e",
+    "#60cdff": "#006b93",
+}
+
+
+def _transform_stylesheet_theme(stylesheet: str, to_dark: bool) -> str:
+    colors = _DARK_TO_LIGHT_COLORS
+    if to_dark:
+        colors = {light: dark for dark, light in _DARK_TO_LIGHT_COLORS.items()}
+    transformed = re.sub(
+        r"#[0-9a-fA-F]{6}",
+        lambda match: colors.get(match.group(0).lower(), match.group(0)),
+        stylesheet,
+    )
+    white_text = "rgba(255, 255, 255, 0.75)"
+    dark_text = "rgba(17, 24, 39, 0.75)"
+    return transformed.replace(dark_text, white_text) if to_dark else transformed.replace(
+        white_text, dark_text
+    )
+
+
+def _apply_widget_theme(widget: QWidget, to_dark: bool, from_dark: bool = True) -> None:
+    if from_dark == to_dark:
+        return
+    for child in [widget, *widget.findChildren(QWidget)]:
+        child.setStyleSheet(_transform_stylesheet_theme(child.styleSheet(), to_dark))
+
+
 class CalibrationGuideDialog(QDialog):
     """Windows 11 Fluent modal explaining calibration instructions before entering fullscreen."""
     def __init__(self, parent=None):
@@ -50,6 +108,9 @@ class CalibrationGuideDialog(QDialog):
         self.setWindowFlags(Qt.Dialog | Qt.WindowTitleHint | Qt.WindowCloseButtonHint)
         self._init_theme()
         self._init_ui()
+        _apply_widget_theme(
+            self, getattr(getattr(parent, "config", None), "theme", "dark") != "light"
+        )
 
     def _init_theme(self):
         self.setStyleSheet("""
@@ -299,6 +360,7 @@ class PrivacyNoticeDialog(QDialog):
         self.setWindowFlags(Qt.Dialog | Qt.WindowTitleHint | Qt.WindowCloseButtonHint)
         self._init_theme()
         self._init_ui()
+        _apply_widget_theme(self, getattr(config, "theme", "dark") != "light")
 
     def _init_theme(self):
         self.setStyleSheet("""
@@ -366,16 +428,9 @@ class PrivacyNoticeDialog(QDialog):
         layout.setSpacing(14)
 
         # Header Title
-        from gazerig import __version__, __author__
         lbl_title = QLabel("🛡️ Oculo - Gizlilik ve Kullanım Bildirimi")
         lbl_title.setStyleSheet("font-size: 14pt; font-weight: bold; color: #60cdff;")
         layout.addWidget(lbl_title)
-
-        lbl_brand = QLabel(
-            f"Hakkında: Oculo <b>v{__version__}</b> &nbsp;|&nbsp; Geliştirici: <b>{__author__}</b>"
-        )
-        lbl_brand.setStyleSheet("color: #60cdff; font-size: 9pt; margin-bottom: 4px;")
-        layout.addWidget(lbl_brand)
 
         lbl_desc = QLabel("Oculo'yu kullanmaya başlamadan önce lütfen aşağıdaki güvenlik ve gizlilik taahhütlerini inceleyiniz.")
         lbl_desc.setWordWrap(True)
@@ -494,6 +549,7 @@ class WhatsNewDialog(QDialog):
         self.setWindowFlags(Qt.Dialog | Qt.WindowTitleHint | Qt.WindowCloseButtonHint)
         self._init_theme()
         self._init_ui()
+        _apply_widget_theme(self, getattr(config, "theme", "dark") != "light")
 
     def _init_theme(self):
         self.setStyleSheet("""
@@ -531,7 +587,8 @@ class WhatsNewDialog(QDialog):
         header_layout = QHBoxLayout()
         header_layout.setSpacing(10)
         icon_lbl = QLabel()
-        icon_lbl.setPixmap(qta.icon("fa5s.star", color="#60cdff").pixmap(22, 22))
+        accent_color = "#60cdff" if self.config.theme != "light" else "#006b93"
+        icon_lbl.setPixmap(qta.icon("fa5s.star", color=accent_color).pixmap(22, 22))
         lbl_title = QLabel(f"Oculo v{self._version} — Neler Yeni?")
         lbl_title.setStyleSheet("font-size: 13.5pt; font-weight: bold; color: #60cdff;")
         header_layout.addWidget(icon_lbl)
@@ -626,6 +683,8 @@ class UpdateAvailableDialog(QDialog):
             }
             QPushButton#btnSecondary:hover { background-color: #383838; color: #ffffff; }
         """)
+        theme = getattr(getattr(parent, "config", None), "theme", "dark")
+        accent_color = "#4ade80" if theme != "light" else "#15803d"
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(22, 18, 22, 18)
@@ -634,7 +693,7 @@ class UpdateAvailableDialog(QDialog):
         hdr = QHBoxLayout()
         hdr.setSpacing(10)
         ico = QLabel()
-        ico.setPixmap(qta.icon("fa5s.cloud-download-alt", color="#4ade80").pixmap(22, 22))
+        ico.setPixmap(qta.icon("fa5s.cloud-download-alt", color=accent_color).pixmap(22, 22))
         lbl_t = QLabel(f"Yeni Güncelleme Hazır: v{new_version}")
         lbl_t.setStyleSheet("font-size: 13pt; font-weight: bold; color: #4ade80;")
         hdr.addWidget(ico)
@@ -681,6 +740,7 @@ class UpdateAvailableDialog(QDialog):
         btns.addWidget(btn_later)
         btns.addWidget(btn_dl)
         layout.addLayout(btns)
+        _apply_widget_theme(self, theme != "light")
 
     def _open_download(self):
         if self._download_url:
@@ -740,6 +800,8 @@ class MainWindow(QMainWindow):
         self._set_app_icon()
         self._init_theme()
         self._init_ui()
+        self.is_dark_theme = True
+        self._apply_theme(getattr(self.config, "theme", "dark") != "light")
         self.signal_runtime_ready.connect(self._on_runtime_ready)
         self._init_hotkeys()  # Uses GlobalHotkeyManager
 
@@ -1009,6 +1071,53 @@ class MainWindow(QMainWindow):
             }
         """)
 
+    def _apply_theme(self, to_dark: bool):
+        _apply_widget_theme(self, to_dark, from_dark=self.is_dark_theme)
+        self.is_dark_theme = to_dark
+        self.config.theme = "dark" if to_dark else "light"
+        if to_dark:
+            self.right_scroll.setStyleSheet("")
+            self.right_scroll.viewport().setStyleSheet("")
+            self.right_scroll.widget().setStyleSheet("")
+            for section in self.findChildren(QGroupBox):
+                section.setStyleSheet("")
+        else:
+            self.right_scroll.setStyleSheet(
+                "QScrollArea { background-color: #f8fafc; border: none; }"
+            )
+            self.right_scroll.viewport().setStyleSheet("background-color: #f8fafc;")
+            self.right_scroll.widget().setStyleSheet("background-color: #f8fafc;")
+            for section in self.findChildren(QGroupBox):
+                section.setStyleSheet(
+                    "QGroupBox { background-color: #fcfcfc; }"
+                )
+        muted_icon_color = "#cccccc" if to_dark else "#475569"
+        secondary_icon_color = "#aaaaaa" if to_dark else "#64748c"
+        self.btn_recenter.setIcon(qta.icon("fa5s.crosshairs", color=muted_icon_color))
+        self.btn_calibrate.setIcon(qta.icon("fa5s.bullseye", color=muted_icon_color))
+        self.btn_refresh_cam.setIcon(qta.icon("fa5s.sync-alt", color=secondary_icon_color))
+        self.btn_hk_rec_capture.setIcon(qta.icon("fa5s.keyboard", color=secondary_icon_color))
+        self.btn_hk_tog_capture.setIcon(qta.icon("fa5s.keyboard", color=secondary_icon_color))
+        self.btn_reset_defaults.setIcon(qta.icon("fa5s.undo-alt", color=secondary_icon_color))
+        self.btn_theme.setText("☀ Aydınlık Tema" if to_dark else "☾ Karanlık Tema")
+        self.btn_theme.setToolTip(
+            "Aydınlık temaya geç" if to_dark else "Karanlık temaya geç"
+        )
+
+    def _toggle_theme(self):
+        self._apply_theme(not self.is_dark_theme)
+        if not save_config(self.config):
+            QMessageBox.warning(
+                self,
+                "Tema Tercihi Kaydedilemedi",
+                "Tema değiştirildi ancak tercihiniz config.json dosyasına kaydedilemedi.",
+            )
+
+    def _set_theme_aware_stylesheet(self, widget: QWidget, stylesheet: str):
+        if not self.is_dark_theme:
+            stylesheet = _transform_stylesheet_theme(stylesheet, to_dark=False)
+        widget.setStyleSheet(stylesheet)
+
     def _init_ui(self):
         main_widget = QWidget()
         self.setCentralWidget(main_widget)
@@ -1106,9 +1215,9 @@ class MainWindow(QMainWindow):
         right_container_layout.setContentsMargins(0, 0, 0, 0)
         right_container_layout.setSpacing(6)
 
-        right_scroll = QScrollArea()
-        right_scroll.setWidgetResizable(True)
-        right_scroll.setFrameShape(QFrame.NoFrame)
+        self.right_scroll = QScrollArea()
+        self.right_scroll.setWidgetResizable(True)
+        self.right_scroll.setFrameShape(QFrame.NoFrame)
 
         right_widget = QWidget()
         right_widget.setFixedWidth(550)
@@ -1471,14 +1580,30 @@ class MainWindow(QMainWindow):
         self.btn_privacy.setCursor(Qt.PointingHandCursor)
         self.btn_privacy.clicked.connect(self._show_privacy_dialog)
 
+        self.btn_about = QPushButton("Hakkında")
+        self.btn_about.setObjectName("btnLink")
+        self.btn_about.setFlat(True)
+        self.btn_about.setMinimumHeight(24)
+        self.btn_about.setCursor(Qt.PointingHandCursor)
+        self.btn_about.clicked.connect(self._show_about_dialog)
+
+        self.btn_theme = QPushButton()
+        self.btn_theme.setObjectName("btnLink")
+        self.btn_theme.setFlat(True)
+        self.btn_theme.setMinimumHeight(24)
+        self.btn_theme.setCursor(Qt.PointingHandCursor)
+        self.btn_theme.clicked.connect(self._toggle_theme)
+
         btn_action_layout.addWidget(self.btn_save)
         btn_action_layout.addWidget(self.btn_reset_defaults)
         privacy_link_layout = QHBoxLayout()
         privacy_link_layout.addStretch()
         privacy_link_layout.addWidget(self.btn_privacy)
+        privacy_link_layout.addWidget(self.btn_about)
+        privacy_link_layout.addWidget(self.btn_theme)
 
-        right_scroll.setWidget(right_widget)
-        right_container_layout.addWidget(right_scroll, 1)
+        self.right_scroll.setWidget(right_widget)
+        right_container_layout.addWidget(self.right_scroll, 1)
         right_container_layout.addLayout(btn_action_layout)
         right_container_layout.addLayout(privacy_link_layout)
         main_layout.addWidget(right_container)
@@ -1684,6 +1809,30 @@ class MainWindow(QMainWindow):
         dialog = PrivacyNoticeDialog(config=self.config, parent=self)
         dialog.exec()
 
+    def _show_about_dialog(self):
+        from . import __version__, __author__
+        dialog = QMessageBox(self)
+        dialog.setWindowTitle("Oculo Hakkında")
+        dialog.setText(
+            f"<h3>Oculo v{__version__}</h3>"
+            f"<p>Geliştirici: <b>{__author__}</b></p>"
+            "<p>Oculo, baş ve göz hareketlerini oyunlarda kamera tabanlı "
+            "takip için kullanan bir uygulamadır.</p>"
+        )
+        store_button = dialog.addButton(
+            "Microsoft Store'da Mağazaya Git", QMessageBox.ActionRole
+        )
+        dialog.addButton(QMessageBox.Close)
+        dialog.exec()
+        if dialog.clickedButton() is store_button:
+            store_url = QUrl("ms-windows-store://pdp/?ProductId=9N5DGZSH1VLL")
+            if not QDesktopServices.openUrl(store_url):
+                QMessageBox.warning(
+                    self,
+                    "Microsoft Store Açılamadı",
+                    "Microsoft Store bağlantısı açılamadı.",
+                )
+
     def _reset_to_defaults(self):
         reply = QMessageBox.question(
             self,
@@ -1824,24 +1973,42 @@ class MainWindow(QMainWindow):
         self.lbl_latency.setText(f"⚡ Gecikme: {avg_lat:.1f} ms")
         self.lbl_latency.setToolTip(f"Ortalama: {avg_lat:.1f} ms | p95: {p95_lat:.1f} ms")
         if avg_lat < 30.0:
-            self.lbl_latency.setStyleSheet(f"{chip_base} font-weight: 600; font-size: 12px; color: #4ade80;")
+            self._set_theme_aware_stylesheet(
+                self.lbl_latency,
+                f"{chip_base} font-weight: 600; font-size: 12px; color: #4ade80;",
+            )
         else:
-            self.lbl_latency.setStyleSheet(f"{chip_base} font-weight: 600; font-size: 12px; color: #fbbf24;")
+            self._set_theme_aware_stylesheet(
+                self.lbl_latency,
+                f"{chip_base} font-weight: 600; font-size: 12px; color: #fbbf24;",
+            )
 
         self.lbl_fps.setText(f"🎯 FPS: {fps:.1f}")
-        self.lbl_fps.setStyleSheet(f"{chip_base} font-weight: 600; font-size: 12px; color: #60cdff;")
+        self._set_theme_aware_stylesheet(
+            self.lbl_fps,
+            f"{chip_base} font-weight: 600; font-size: 12px; color: #60cdff;",
+        )
 
         self.lbl_pose.setText(f"🧭 Açı: Y {shaped_yaw:+.1f}° | P {shaped_pitch:+.1f}°")
-        self.lbl_pose.setStyleSheet(f"{chip_base} font-weight: 600; font-size: 12px; color: #f3f4f6;")
+        self._set_theme_aware_stylesheet(
+            self.lbl_pose,
+            f"{chip_base} font-weight: 600; font-size: 12px; color: #f3f4f6;",
+        )
 
         if result.face_detected:
             self.lbl_status.setText("🟢 Yüz Kilitlendi")
             self.lbl_status.setToolTip(f"Göz: {result.eye_yaw:+.1f}° | Baş: {result.head_yaw:+.1f}°")
-            self.lbl_status.setStyleSheet(f"{chip_base} font-weight: 600; font-size: 12px; color: #4ade80;")
+            self._set_theme_aware_stylesheet(
+                self.lbl_status,
+                f"{chip_base} font-weight: 600; font-size: 12px; color: #4ade80;",
+            )
         else:
             self.lbl_status.setText("🟠 Yüz Aranıyor")
             self.lbl_status.setToolTip("Kameraya bakın")
-            self.lbl_status.setStyleSheet(f"{chip_base} font-weight: 600; font-size: 12px; color: #fbbf24;")
+            self._set_theme_aware_stylesheet(
+                self.lbl_status,
+                f"{chip_base} font-weight: 600; font-size: 12px; color: #fbbf24;",
+            )
 
         # Update Preview widget if enabled
         if is_preview and result.annotated_frame is not None:

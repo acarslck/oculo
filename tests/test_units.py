@@ -12,6 +12,7 @@ import os
 import struct
 import tempfile
 import unittest
+from types import SimpleNamespace
 from unittest.mock import patch
 import numpy as np
 
@@ -20,6 +21,7 @@ from gazerig.output import UDPOutput
 from gazerig.filters import OneEuroFilter, PoseProcessor, LatencyTracker
 from gazerig.calibration import PolynomialRidgeModel, CalibrationManager
 from gazerig.tracker import GazeTracker
+from gazerig.ui import _DARK_TO_LIGHT_COLORS, _transform_stylesheet_theme
 from gazerig.hotkeys import (
     GlobalHotkeyManager,
     _JoyInfoEx,
@@ -104,7 +106,8 @@ class TestOculoCore(unittest.TestCase):
             camera_index=1,
             fps=60,
             deadzone_yaw=2.5,
-            sensitivity_yaw=3.0
+            sensitivity_yaw=3.0,
+            theme="light",
         )
         with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as tmp:
             tmp_path = tmp.name
@@ -116,9 +119,73 @@ class TestOculoCore(unittest.TestCase):
             self.assertEqual(loaded.fps, 60)
             self.assertAlmostEqual(loaded.deadzone_yaw, 2.5)
             self.assertAlmostEqual(loaded.sensitivity_yaw, 3.0)
+            self.assertEqual(loaded.theme, "light")
         finally:
             if os.path.exists(tmp_path):
                 os.remove(tmp_path)
+
+    def test_theme_stylesheet_conversion_round_trip(self):
+        stylesheet = " ".join(
+            f"color: {color};" for color in _DARK_TO_LIGHT_COLORS
+        ) + " color: rgba(255, 255, 255, 0.75);"
+        light_stylesheet = _transform_stylesheet_theme(stylesheet, to_dark=False)
+        dark_stylesheet = _transform_stylesheet_theme(light_stylesheet, to_dark=True)
+
+        self.assertNotEqual(light_stylesheet, stylesheet)
+        self.assertEqual(dark_stylesheet, stylesheet)
+
+    def test_preview_eye_markers_follow_eye_tracking_weight(self):
+        """Eye visualization is hidden at zero eye weight without disabling tracking."""
+        landmarks = [SimpleNamespace(x=0.5, y=0.5) for _ in range(478)]
+
+        def make_tracker():
+            tracker = GazeTracker.__new__(GazeTracker)
+            tracker._landmarker = SimpleNamespace(
+                detect_for_video=lambda image, timestamp: SimpleNamespace(
+                    face_landmarks=[landmarks]
+                )
+            )
+            tracker._mp = SimpleNamespace(
+                Image=lambda **kwargs: object(),
+                ImageFormat=SimpleNamespace(SRGB=0),
+            )
+            tracker._last_timestamp_ms = 0
+            tracker._calculate_ear = lambda face, width, height: 0.3
+            tracker._solve_head_pose = lambda face, width, height: (0.0, 0.0, 0.0)
+            tracker._compute_iris_ratios = lambda face: (0.5, 0.5)
+            tracker.calibration_predictor = None
+            tracker.last_valid_eye_yaw = 0.0
+            tracker.last_valid_eye_pitch = 0.0
+            tracker.last_valid_iris_x = 0.0
+            tracker.last_valid_iris_y = 0.0
+            tracker.prev_raw_head_yaw = None
+            tracker.prev_raw_head_pitch = None
+            tracker.prev_raw_head_roll = None
+            tracker.current_fused_yaw = 0.0
+            tracker.current_fused_pitch = 0.0
+            tracker.offset_yaw = 0.0
+            tracker.offset_pitch = 0.0
+            return tracker
+
+        frame = np.zeros((32, 32, 3), dtype=np.uint8)
+        for clean_preview in (True, False):
+            with patch("gazerig.tracker.cv2.circle") as draw_circle:
+                result = make_tracker().process_frame(
+                    frame,
+                    head_weight=1.0,
+                    eye_weight=0.0,
+                    draw_preview=True,
+                    clean_preview=clean_preview,
+                )
+                self.assertTrue(result.face_detected)
+                self.assertIsNotNone(result.annotated_frame)
+                draw_circle.assert_not_called()
+
+        with patch("gazerig.tracker.cv2.circle") as draw_circle:
+            make_tracker().process_frame(
+                frame, head_weight=1.0, eye_weight=0.0, eye_only=True, draw_preview=True
+            )
+            self.assertTrue(draw_circle.called)
 
     def test_wheel_hotkey_binding_round_trip(self):
         binding = _wheel_binding_name(1, 7)

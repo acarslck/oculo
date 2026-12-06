@@ -483,13 +483,18 @@ class GazeTracker:
 
         # 6. Visualization on preview frame
         if draw_preview and res.annotated_frame is not None:
+            draw_eye_markers = eye_only or eye_weight > 0.0
             if clean_preview:
                 # Minimalist & clean: only subtle pupil dots
-                for iris_idx in [LEFT_IRIS, RIGHT_IRIS]:
-                    if iris_idx < len(landmarks):
-                        pt = (int(landmarks[iris_idx].x * width), int(landmarks[iris_idx].y * height))
-                        cv2.circle(res.annotated_frame, pt, 3, (0, 255, 255), -1)
-                        cv2.circle(res.annotated_frame, pt, 5, (0, 200, 200), 1)
+                if draw_eye_markers:
+                    for iris_idx in [LEFT_IRIS, RIGHT_IRIS]:
+                        if iris_idx < len(landmarks):
+                            pt = (
+                                int(landmarks[iris_idx].x * width),
+                                int(landmarks[iris_idx].y * height),
+                            )
+                            cv2.circle(res.annotated_frame, pt, 3, (0, 255, 255), -1)
+                            cv2.circle(res.annotated_frame, pt, 5, (0, 200, 200), 1)
             else:
                 # Full debug overlay
                 xs = [int(lm.x * width) for lm in landmarks]
@@ -498,15 +503,24 @@ class GazeTracker:
                 min_y, max_y = max(0, min(ys) - 10), min(height, max(ys) + 10)
                 cv2.rectangle(res.annotated_frame, (min_x, min_y), (max_x, max_y), (0, 255, 120), 1)
 
-                for iris_idx in [LEFT_IRIS, RIGHT_IRIS]:
-                    if iris_idx < len(landmarks):
-                        pt = (int(landmarks[iris_idx].x * width), int(landmarks[iris_idx].y * height))
-                        cv2.circle(res.annotated_frame, pt, 5, (0, 255, 255), -1)
+                if draw_eye_markers:
+                    for iris_idx in [LEFT_IRIS, RIGHT_IRIS]:
+                        if iris_idx < len(landmarks):
+                            pt = (
+                                int(landmarks[iris_idx].x * width),
+                                int(landmarks[iris_idx].y * height),
+                            )
+                            cv2.circle(res.annotated_frame, pt, 5, (0, 255, 255), -1)
 
-                for eye_pt_idx in [LEFT_EYE_OUTER, LEFT_EYE_INNER, RIGHT_EYE_INNER, RIGHT_EYE_OUTER]:
-                    if eye_pt_idx < len(landmarks):
-                        pt = (int(landmarks[eye_pt_idx].x * width), int(landmarks[eye_pt_idx].y * height))
-                        cv2.circle(res.annotated_frame, pt, 3, (0, 255, 0), -1)
+                    for eye_pt_idx in [
+                        LEFT_EYE_OUTER, LEFT_EYE_INNER, RIGHT_EYE_INNER, RIGHT_EYE_OUTER
+                    ]:
+                        if eye_pt_idx < len(landmarks):
+                            pt = (
+                                int(landmarks[eye_pt_idx].x * width),
+                                int(landmarks[eye_pt_idx].y * height),
+                            )
+                            cv2.circle(res.annotated_frame, pt, 3, (0, 255, 0), -1)
 
         return res
 

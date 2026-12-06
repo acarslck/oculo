@@ -55,6 +55,7 @@ class AppConfig:
     draw_landmarks: bool = True
     clean_preview: bool = True
     calibration_file: str = "calibration_profile.json"
+    theme: str = "dark"
 
     # Privacy & Terms onboarding notice
     privacy_notice_acknowledged: bool = False
