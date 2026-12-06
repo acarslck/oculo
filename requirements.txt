@@ -6,3 +6,4 @@ pygrabber>=0.2
 comtypes>=1.1.7
 qtawesome>=1.3.0
 certifi>=2024.0.0
+winrt-Windows.Services.Store>=4!10.0.14393.0

@@ -7,6 +7,7 @@ Usage:
 """
 
 import argparse
+import asyncio
 import sys
 import threading
 import time
@@ -21,6 +22,11 @@ from .output import UnifiedOutput
 from .calibration import CalibrationManager
 from .filters import LatencyTracker, PoseProcessor
 from .paths import resolve_resource
+from .updater import (
+    STORE_PRODUCT_URI,
+    has_mandatory_store_update,
+    is_msix_package,
+)
 
 
 def run_headless(config) -> None:
@@ -143,8 +149,9 @@ def run_gui(config) -> None:
         except Exception:
             pass
 
-        from PySide6.QtWidgets import QApplication
-        from PySide6.QtGui import QIcon
+        from PySide6.QtWidgets import QApplication, QMessageBox
+        from PySide6.QtGui import QDesktopServices, QIcon
+        from PySide6.QtCore import QUrl
         from .ui import MainWindow
     except ImportError:
         print("[Error] PySide6 is not installed or available. Run pip install -r requirements.txt or use --headless mode.")
@@ -167,8 +174,33 @@ def run_gui(config) -> None:
             app.setWindowIcon(app_icon)
             break
 
-    # Updates are delivered by Microsoft Store for packaged installations.
-    # GitHub releases and direct executable downloads are not used by the app.
+    try:
+        if is_msix_package():
+            mandatory_update = asyncio.run(has_mandatory_store_update())
+        else:
+            mandatory_update = False
+    except Exception as e:
+        message = (
+            "Microsoft Store'daki zorunlu güncelleme durumu doğrulanamadı. "
+            "Oculo güvenliğiniz için açılmayacak."
+        )
+        print(f"[Store] Mandatory update check failed: {e}")
+        opened = QDesktopServices.openUrl(QUrl(STORE_PRODUCT_URI))
+        if not opened:
+            message += f"\n\nMicrosoft Store açılamadı:\n{STORE_PRODUCT_URI}"
+            QMessageBox.warning(None, "Güncelleme Kontrol Edilemedi", message)
+        return
+
+    if mandatory_update:
+        opened = QDesktopServices.openUrl(QUrl(STORE_PRODUCT_URI))
+        if not opened:
+            QMessageBox.warning(
+                None,
+                "Zorunlu Güncelleme",
+                "Oculo için zorunlu bir güncelleme var ancak Microsoft Store "
+                f"açılamadı.\n\n{STORE_PRODUCT_URI}",
+            )
+        return
 
     # Show Privacy & Terms Onboarding Dialog before camera starts
     if not getattr(config, "privacy_notice_acknowledged", False):
@@ -251,6 +283,31 @@ def main():
     config = load_config()
 
     if args.headless:
+        try:
+            if is_msix_package():
+                mandatory_update = asyncio.run(has_mandatory_store_update())
+            else:
+                mandatory_update = False
+        except Exception as e:
+            print(f"[Store] Mandatory update check failed: {e}")
+            print("Oculo açılmadı; Microsoft Store'da güncellemeleri kontrol edin.")
+            try:
+                import os
+                os.startfile(STORE_PRODUCT_URI)
+            except OSError as open_error:
+                print(f"[Store] Could not open Microsoft Store: {open_error}")
+                print(STORE_PRODUCT_URI)
+            return
+
+        if mandatory_update:
+            print("Oculo için zorunlu güncelleme var; Microsoft Store açılıyor.")
+            try:
+                import os
+                os.startfile(STORE_PRODUCT_URI)
+            except OSError as e:
+                print(f"[Store] Could not open Microsoft Store: {e}")
+                print(STORE_PRODUCT_URI)
+            return
         run_headless(config)
     else:
         run_gui(config)

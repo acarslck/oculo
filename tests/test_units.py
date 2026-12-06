@@ -7,6 +7,7 @@ Verifies:
 5. Config file save and load cycle
 """
 
+import asyncio
 import ctypes
 import os
 import struct
@@ -17,6 +18,7 @@ from unittest.mock import patch
 import numpy as np
 
 from gazerig.config import AppConfig, save_config, load_config
+from gazerig.updater import has_mandatory_store_update
 from gazerig.output import UDPOutput
 from gazerig.filters import OneEuroFilter, PoseProcessor, LatencyTracker
 from gazerig.calibration import PolynomialRidgeModel, CalibrationManager
@@ -133,6 +135,38 @@ class TestOculoCore(unittest.TestCase):
                 expected = os.path.join(tempfile.gettempdir(), "Oculo", "config.json")
                 self.assertEqual(get_config_path(), expected)
 
+    def test_save_config_falls_back_when_atomic_replace_fails(self):
+        cfg = AppConfig(theme="light")
+        with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as tmp:
+            tmp_path = tmp.name
+
+        try:
+            with patch("gazerig.config.os.replace", side_effect=OSError("replace blocked")):
+                self.assertTrue(save_config(cfg, tmp_path))
+            self.assertEqual(load_config(tmp_path).theme, "light")
+        finally:
+            if os.path.exists(tmp_path):
+                os.remove(tmp_path)
+
+    def test_store_update_gate_only_blocks_mandatory_updates(self):
+        class FakeStoreContext:
+            def __init__(self, updates):
+                self.updates = updates
+
+            async def get_app_and_optional_store_package_updates_async(self):
+                return self.updates
+
+        optional_update = SimpleNamespace(mandatory=False)
+        mandatory_update = SimpleNamespace(mandatory=True)
+
+        self.assertFalse(asyncio.run(
+            has_mandatory_store_update(FakeStoreContext([optional_update]))
+        ))
+        self.assertTrue(asyncio.run(
+            has_mandatory_store_update(FakeStoreContext([mandatory_update]))
+        ))
+        self.assertFalse(asyncio.run(has_mandatory_store_update(FakeStoreContext([]))))
+
     def test_theme_stylesheet_conversion_round_trip(self):
         stylesheet = " ".join(
             f"color: {color};" for color in _DARK_TO_LIGHT_COLORS
@@ -143,8 +177,8 @@ class TestOculoCore(unittest.TestCase):
         self.assertNotEqual(light_stylesheet, stylesheet)
         self.assertEqual(dark_stylesheet, stylesheet)
 
-    def test_preview_eye_markers_follow_eye_tracking_weight(self):
-        """Eye visualization is hidden at zero eye weight without disabling tracking."""
+    def test_preview_eye_markers_only_show_in_eye_only_mode(self):
+        """Eye markers are hidden unless the eye-only tracking mode is enabled."""
         landmarks = [SimpleNamespace(x=0.5, y=0.5) for _ in range(478)]
 
         def make_tracker():
@@ -181,8 +215,8 @@ class TestOculoCore(unittest.TestCase):
             with patch("gazerig.tracker.cv2.circle") as draw_circle:
                 result = make_tracker().process_frame(
                     frame,
-                    head_weight=1.0,
-                    eye_weight=0.0,
+                    head_weight=0.75,
+                    eye_weight=0.25,
                     draw_preview=True,
                     clean_preview=clean_preview,
                 )
@@ -192,7 +226,11 @@ class TestOculoCore(unittest.TestCase):
 
         with patch("gazerig.tracker.cv2.circle") as draw_circle:
             make_tracker().process_frame(
-                frame, head_weight=1.0, eye_weight=0.0, eye_only=True, draw_preview=True
+                frame,
+                head_weight=1.0,
+                eye_weight=0.0,
+                eye_only=True,
+                draw_preview=True,
             )
             self.assertTrue(draw_circle.called)
 

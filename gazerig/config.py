@@ -127,8 +127,18 @@ def save_config(config: AppConfig, path: str = None) -> bool:
             json.dump(config.to_dict(), f, indent=2, ensure_ascii=False)
             f.flush()
             os.fsync(f.fileno())
-        os.replace(temp_path, path)
-        return True
+        try:
+            os.replace(temp_path, path)
+            temp_path = None
+            return True
+        except Exception:
+            # Some packaged Windows environments may block atomic replacement
+            # even though direct writes to the destination are permitted.
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(config.to_dict(), f, indent=2, ensure_ascii=False)
+                f.flush()
+                os.fsync(f.fileno())
+            return True
     except Exception as e:
         if temp_path and os.path.exists(temp_path):
             try:

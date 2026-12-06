@@ -40,6 +40,7 @@ from .output import UnifiedOutput, FreeTrackOutput, UDPOutput, MouseLookOutput
 from .calibration import CalibrationManager
 from .paths import resolve_resource
 from .hotkeys import GlobalHotkeyManager, SUPPORTED_KEYS
+from .updater import STORE_PRODUCT_URI
 
 
 _DARK_TO_LIGHT_COLORS = {
@@ -1825,7 +1826,7 @@ class MainWindow(QMainWindow):
         dialog.addButton(QMessageBox.Close)
         dialog.exec()
         if dialog.clickedButton() is store_button:
-            store_url = QUrl("ms-windows-store://pdp/?ProductId=9N5DGZSH1VLL")
+            store_url = QUrl(STORE_PRODUCT_URI)
             if not QDesktopServices.openUrl(store_url):
                 QMessageBox.warning(
                     self,

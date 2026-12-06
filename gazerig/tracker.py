@@ -483,7 +483,7 @@ class GazeTracker:
 
         # 6. Visualization on preview frame
         if draw_preview and res.annotated_frame is not None:
-            draw_eye_markers = eye_only or eye_weight > 0.0
+            draw_eye_markers = eye_only
             if clean_preview:
                 # Minimalist & clean: only subtle pupil dots
                 if draw_eye_markers:
