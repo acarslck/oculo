@@ -12,6 +12,19 @@ class ReleaseNote(TypedDict):
 
 
 CHANGELOG: Dict[str, ReleaseNote] = {
+    "2.2.1": {
+
+        "title": "Hata Düzeltmeleri ve İyileştirmeler",
+
+        "date": "2026",
+
+        "highlights": [
+
+            "Bakım ve kararlılık iyileştirmeleri yapıldı.",
+
+        ],
+
+    },
     "2.2.0": {
 
         "title": "Yeni Özellikler ve İyileştirmeler",
