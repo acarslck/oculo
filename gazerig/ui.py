@@ -839,15 +839,9 @@ class MainWindow(QMainWindow):
 
     def _set_app_icon(self):
         from PySide6.QtGui import QIcon
-        for folder in ["assests", "assets"]:
-            ico = resolve_resource(folder, "images", "oculo_icon.ico")
-            png = resolve_resource(folder, "images", "oculo_icon_512.png")
-            if os.path.exists(ico):
-                self.setWindowIcon(QIcon(ico))
-                return
-            elif os.path.exists(png):
-                self.setWindowIcon(QIcon(png))
-                return
+        icon_path = resolve_resource("assests", "images", "oculo_icon_512.png")
+        if os.path.exists(icon_path):
+            self.setWindowIcon(QIcon(icon_path))
 
     def _init_theme(self):
         self.setStyleSheet("""

@@ -15,7 +15,7 @@ function cleanUrlMiddleware(req, _res, next) {
 
 export default defineConfig({
   root,
-  publicDir: false,
+  publicDir: resolve(root, "../assests/images"),
   base: "/",
   build: {
     outDir: resolve(root, "../dist"),

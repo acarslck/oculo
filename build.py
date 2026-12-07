@@ -50,6 +50,19 @@ def _write_version_file(base_dir: str, build_dir: str) -> str:
     return ver_path
 
 
+def _create_windows_icon(source_path: str, output_path: str) -> str:
+    """Create the Windows ICO from the canonical PNG application icon."""
+    from PIL import Image
+
+    with Image.open(source_path) as image:
+        image.convert("RGBA").save(
+            output_path,
+            format="ICO",
+            sizes=[(16, 16), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)],
+        )
+    return output_path
+
+
 def build():
     base_dir = os.path.dirname(os.path.abspath(__file__))
     dist_dir = os.path.join(base_dir, "dist")
@@ -89,9 +102,6 @@ def build():
         else:
             print(f"[Warning] Asset path missing: {src_path}")
 
-    icon_path = os.path.join(base_dir, "assests", "images", "oculo_icon.ico")
-    icon_arg = ["--icon", icon_path] if os.path.exists(icon_path) else []
-
     # Hidden imports and full collection of mediapipe (crucial for native C++ graphs and delegates)
     package_collections = [
         "--collect-all", "mediapipe",
@@ -128,6 +138,10 @@ def build():
         exclude_args.extend(["--exclude-module", mod])
 
     version_file = _write_version_file(base_dir, build_dir)
+    icon_path = _create_windows_icon(
+        os.path.join(base_dir, "assests", "images", "oculo_icon_512.png"),
+        os.path.join(build_dir, "oculo_icon.ico"),
+    )
     manifest_path = os.path.join(base_dir, "Oculo.manifest")
 
     cmd = [
@@ -141,7 +155,7 @@ def build():
         "--version-file", version_file,
         "--manifest", manifest_path,
         "--optimize", "1",
-    ] + icon_arg + datas_args + package_collections + hidden_imports + exclude_args + [os.path.join(base_dir, "run.py")]
+    ] + ["--icon", icon_path] + datas_args + package_collections + hidden_imports + exclude_args + [os.path.join(base_dir, "run.py")]
 
     print("\nRunning PyInstaller...")
     print("Command:", " ".join(cmd))

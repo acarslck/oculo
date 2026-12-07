@@ -19,8 +19,7 @@ BASE_DIR = Path(__file__).resolve().parent
 DIST_DIR = BASE_DIR / "dist" / "Oculo"
 PACKAGE_DIR = BASE_DIR / "MSIXPackage"
 MANIFEST_PATH = BASE_DIR / "AppxManifest.xml"
-ASSETS_DIR = BASE_DIR / "Assets"
-ICON_PATH = BASE_DIR / "assests" / "images" / "oculo_icon.ico"
+ICON_PATH = BASE_DIR / "assests" / "images" / "oculo_icon_512.png"
 
 
 def _package_version() -> str:
@@ -75,6 +74,7 @@ def _generate_package_icons(assets_dir: Path) -> None:
     with Image.open(ICON_PATH) as image:
         icon = image.convert("RGBA")
         resampling = Image.Resampling.LANCZOS
+        assets_dir.mkdir(parents=True, exist_ok=True)
         for filename, size in (
             ("Square44x44Logo.png", 44),
             ("Square71x71Logo.png", 71),
@@ -88,6 +88,11 @@ def _generate_package_icons(assets_dir: Path) -> None:
         wide_logo.alpha_composite(wide_icon, (80, 0))
         wide_logo.save(assets_dir / "Wide310x150Logo.png")
 
+        splash_screen = Image.new("RGBA", (620, 300), (0, 0, 0, 0))
+        splash_icon = icon.resize((300, 300), resampling)
+        splash_screen.alpha_composite(splash_icon, (160, 0))
+        splash_screen.save(assets_dir / "SplashScreen.png")
+
 
 def _prepare_package(version: str) -> None:
     exe_path = DIST_DIR / "Oculo.exe"
@@ -95,13 +100,9 @@ def _prepare_package(version: str) -> None:
         raise FileNotFoundError(f"Built application not found: {exe_path}")
     if not MANIFEST_PATH.is_file():
         raise FileNotFoundError(f"MSIX manifest not found: {MANIFEST_PATH}")
-    if not ASSETS_DIR.is_dir():
-        raise FileNotFoundError(f"MSIX assets directory not found: {ASSETS_DIR}")
-
     if PACKAGE_DIR.exists():
         shutil.rmtree(PACKAGE_DIR)
     shutil.copytree(DIST_DIR, PACKAGE_DIR)
-    shutil.copytree(ASSETS_DIR, PACKAGE_DIR / "Assets")
     _generate_package_icons(PACKAGE_DIR / "Assets")
 
     namespace = "http://schemas.microsoft.com/appx/manifest/foundation/windows10"

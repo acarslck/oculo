@@ -161,18 +161,9 @@ def run_gui(config) -> None:
     app.setApplicationName("Oculo")
 
     # Load application icon
-    icon_candidates = [
-        resolve_resource("assests", "images", "oculo_icon.ico"),
-        resolve_resource("assests", "images", "oculo_icon_512.png"),
-        resolve_resource("assets", "images", "oculo_icon.ico"),
-        resolve_resource("assets", "images", "oculo_icon_512.png"),
-    ]
-    app_icon = None
-    for p in icon_candidates:
-        if os.path.exists(p):
-            app_icon = QIcon(p)
-            app.setWindowIcon(app_icon)
-            break
+    app_icon_path = resolve_resource("assests", "images", "oculo_icon_512.png")
+    if os.path.exists(app_icon_path):
+        app.setWindowIcon(QIcon(app_icon_path))
 
     try:
         if is_msix_package():
