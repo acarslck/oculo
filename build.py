@@ -8,6 +8,9 @@ import shutil
 import subprocess
 import sys
 
+from gazerig.icons import render_svg_icon_png
+
+
 def _write_version_file(base_dir: str, build_dir: str) -> str:
     """Generates a Windows PE version resource file so Oculo.exe carries proper BYAcar metadata."""
     from gazerig import __version__, __author__, __app_name__
@@ -51,15 +54,16 @@ def _write_version_file(base_dir: str, build_dir: str) -> str:
 
 
 def _create_windows_icon(source_path: str, output_path: str) -> str:
-    """Create the Windows ICO from the canonical PNG application icon."""
+    """Create the Windows ICO from the canonical SVG application icon."""
+    from io import BytesIO
     from PIL import Image
 
-    with Image.open(source_path) as image:
-        image.convert("RGBA").save(
-            output_path,
-            format="ICO",
-            sizes=[(16, 16), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)],
-        )
+    image = Image.open(BytesIO(render_svg_icon_png(source_path, 1080)))
+    image.save(
+        output_path,
+        format="ICO",
+        sizes=[(16, 16), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)],
+    )
     return output_path
 
 
@@ -139,7 +143,7 @@ def build():
 
     version_file = _write_version_file(base_dir, build_dir)
     icon_path = _create_windows_icon(
-        os.path.join(base_dir, "assests", "images", "oculo_icon_512.png"),
+        os.path.join(base_dir, "assests", "images", "oculo_icon_1080.svg"),
         os.path.join(build_dir, "oculo_icon.ico"),
     )
     manifest_path = os.path.join(base_dir, "Oculo.manifest")

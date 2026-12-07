@@ -13,13 +13,14 @@ import zipfile
 import zlib
 
 from gazerig import __version__
+from gazerig.icons import render_svg_icon_png
 
 
 BASE_DIR = Path(__file__).resolve().parent
 DIST_DIR = BASE_DIR / "dist" / "Oculo"
 PACKAGE_DIR = BASE_DIR / "MSIXPackage"
 MANIFEST_PATH = BASE_DIR / "AppxManifest.xml"
-ICON_PATH = BASE_DIR / "assests" / "images" / "oculo_icon_512.png"
+ICON_PATH = BASE_DIR / "assests" / "images" / "oculo_icon_1080.svg"
 
 
 def _package_version() -> str:
@@ -69,29 +70,30 @@ def _generate_package_icons(assets_dir: Path) -> None:
     if not ICON_PATH.is_file():
         raise FileNotFoundError(f"Application icon not found: {ICON_PATH}")
 
+    from io import BytesIO
     from PIL import Image
 
-    with Image.open(ICON_PATH) as image:
+    with Image.open(BytesIO(render_svg_icon_png(str(ICON_PATH), 1080))) as image:
         icon = image.convert("RGBA")
-        resampling = Image.Resampling.LANCZOS
-        assets_dir.mkdir(parents=True, exist_ok=True)
-        for filename, size in (
-            ("Square44x44Logo.png", 44),
-            ("Square71x71Logo.png", 71),
-            ("Square150x150Logo.png", 150),
-            ("StoreLogo.png", 50),
-        ):
-            icon.resize((size, size), resampling).save(assets_dir / filename)
+    resampling = Image.Resampling.LANCZOS
+    assets_dir.mkdir(parents=True, exist_ok=True)
+    for filename, size in (
+        ("Square44x44Logo.png", 44),
+        ("Square71x71Logo.png", 71),
+        ("Square150x150Logo.png", 150),
+        ("StoreLogo.png", 50),
+    ):
+        icon.resize((size, size), resampling).save(assets_dir / filename)
 
-        wide_logo = Image.new("RGBA", (310, 150), (0, 0, 0, 0))
-        wide_icon = icon.resize((150, 150), resampling)
-        wide_logo.alpha_composite(wide_icon, (80, 0))
-        wide_logo.save(assets_dir / "Wide310x150Logo.png")
+    wide_logo = Image.new("RGBA", (310, 150), (0, 0, 0, 0))
+    wide_icon = icon.resize((150, 150), resampling)
+    wide_logo.alpha_composite(wide_icon, (80, 0))
+    wide_logo.save(assets_dir / "Wide310x150Logo.png")
 
-        splash_screen = Image.new("RGBA", (620, 300), (0, 0, 0, 0))
-        splash_icon = icon.resize((300, 300), resampling)
-        splash_screen.alpha_composite(splash_icon, (160, 0))
-        splash_screen.save(assets_dir / "SplashScreen.png")
+    splash_screen = Image.new("RGBA", (620, 300), (0, 0, 0, 0))
+    splash_icon = icon.resize((300, 300), resampling)
+    splash_screen.alpha_composite(splash_icon, (160, 0))
+    splash_screen.save(assets_dir / "SplashScreen.png")
 
 
 def _prepare_package(version: str) -> None:

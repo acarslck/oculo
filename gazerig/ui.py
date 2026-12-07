@@ -38,7 +38,7 @@ from .camera import CameraCapture
 from .tracker import GazeTracker, TrackerResult
 from .output import UnifiedOutput, FreeTrackOutput, UDPOutput, MouseLookOutput
 from .calibration import CalibrationManager
-from .paths import resolve_resource
+from .icons import get_app_icon
 from .hotkeys import GlobalHotkeyManager, SUPPORTED_KEYS
 from .updater import STORE_PRODUCT_URI
 
@@ -838,10 +838,7 @@ class MainWindow(QMainWindow):
             self.lbl_status.setText("🟢 Yüz aranıyor")
 
     def _set_app_icon(self):
-        from PySide6.QtGui import QIcon
-        icon_path = resolve_resource("assests", "images", "oculo_icon_512.png")
-        if os.path.exists(icon_path):
-            self.setWindowIcon(QIcon(icon_path))
+        self.setWindowIcon(get_app_icon())
 
     def _init_theme(self):
         self.setStyleSheet("""

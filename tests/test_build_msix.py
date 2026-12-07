@@ -1,3 +1,4 @@
+from io import BytesIO
 import tempfile
 import unittest
 from pathlib import Path
@@ -6,14 +7,17 @@ from PIL import Image, ImageChops
 
 from build import _create_windows_icon
 from build_msix import ICON_PATH, _generate_package_icons
+from gazerig.icons import render_svg_icon_png
 
 
 class TestBuildMsixIcons(unittest.TestCase):
-    def test_package_icons_are_generated_from_canonical_png(self):
+    def test_package_icons_are_generated_from_canonical_svg(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             assets_dir = Path(temp_dir)
             _generate_package_icons(assets_dir)
 
+            with Image.open(BytesIO(render_svg_icon_png(str(ICON_PATH), 1080))) as source:
+                icon = source.convert("RGBA")
             for filename, size in (
                 ("Square44x44Logo.png", 44),
                 ("Square71x71Logo.png", 71),
@@ -21,26 +25,21 @@ class TestBuildMsixIcons(unittest.TestCase):
                 ("StoreLogo.png", 50),
             ):
                 with self.subTest(filename=filename):
-                    with Image.open(ICON_PATH) as source:
-                        expected = source.convert("RGBA").resize(
-                            (size, size), Image.Resampling.LANCZOS
-                        )
+                    expected = icon.resize((size, size), Image.Resampling.LANCZOS)
                     with Image.open(assets_dir / filename) as actual:
                         self.assertEqual(actual.size, (size, size))
                         self.assertIsNone(
                             ImageChops.difference(expected, actual).getbbox()
                         )
 
-            with Image.open(ICON_PATH) as source:
-                icon = source.convert("RGBA")
-                expected_wide = Image.new("RGBA", (310, 150), (0, 0, 0, 0))
-                expected_wide.alpha_composite(
-                    icon.resize((150, 150), Image.Resampling.LANCZOS), (80, 0)
-                )
-                expected_splash = Image.new("RGBA", (620, 300), (0, 0, 0, 0))
-                expected_splash.alpha_composite(
-                    icon.resize((300, 300), Image.Resampling.LANCZOS), (160, 0)
-                )
+            expected_wide = Image.new("RGBA", (310, 150), (0, 0, 0, 0))
+            expected_wide.alpha_composite(
+                icon.resize((150, 150), Image.Resampling.LANCZOS), (80, 0)
+            )
+            expected_splash = Image.new("RGBA", (620, 300), (0, 0, 0, 0))
+            expected_splash.alpha_composite(
+                icon.resize((300, 300), Image.Resampling.LANCZOS), (160, 0)
+            )
 
             for filename, expected in (
                 ("Wide310x150Logo.png", expected_wide),
@@ -54,7 +53,7 @@ class TestBuildMsixIcons(unittest.TestCase):
 
 
 class TestWindowsIcon(unittest.TestCase):
-    def test_windows_ico_is_generated_from_canonical_png(self):
+    def test_windows_ico_is_generated_from_canonical_svg(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             output_path = Path(temp_dir) / "oculo.ico"
             _create_windows_icon(str(ICON_PATH), str(output_path))

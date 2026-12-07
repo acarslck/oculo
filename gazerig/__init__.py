@@ -3,7 +3,7 @@ Developed by BYAcar.
 """
 
 __app_name__ = "Oculo"
-__version__ = "2.2.6"
+__version__ = "2.2.7"
 __author__ = "BYAcar"
 __release_date__ = "2026"
 

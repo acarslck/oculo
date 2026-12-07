@@ -3,7 +3,7 @@
 *Euro Truck Simulator 2 (ETS2), American Truck Simulator (ATS) ve Simülasyon Oyunları İçin Doğrudan Donanımsız Kafa Takibi*
 
 <p align="center">
-  <img src="assests/images/oculo_icon_512.png" alt="Oculo Logo" width="130" />
+  <img src="assests/images/oculo_icon_1080.svg" alt="Oculo Logo" width="130" />
 </p>
 
 <p align="center">

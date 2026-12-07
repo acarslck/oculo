@@ -21,7 +21,7 @@ from .tracker import GazeTracker, TrackerResult
 from .output import UnifiedOutput
 from .calibration import CalibrationManager
 from .filters import LatencyTracker, PoseProcessor
-from .paths import resolve_resource
+from .icons import get_app_icon
 from .updater import (
     STORE_PRODUCT_URI,
     has_mandatory_store_update,
@@ -141,7 +141,6 @@ def run_gui(config) -> None:
     """Launches full PySide6 Desktop GUI."""
     try:
         import ctypes
-        import os
         # Ensure Windows taskbar displays the custom application icon
         try:
             myappid = "oculo.gazerig.tracker.1.0"
@@ -150,7 +149,7 @@ def run_gui(config) -> None:
             pass
 
         from PySide6.QtWidgets import QApplication, QMessageBox
-        from PySide6.QtGui import QDesktopServices, QIcon
+        from PySide6.QtGui import QDesktopServices
         from PySide6.QtCore import QUrl
         from .ui import MainWindow
     except ImportError:
@@ -160,10 +159,7 @@ def run_gui(config) -> None:
     app = QApplication(sys.argv)
     app.setApplicationName("Oculo")
 
-    # Load application icon
-    app_icon_path = resolve_resource("assests", "images", "oculo_icon_512.png")
-    if os.path.exists(app_icon_path):
-        app.setWindowIcon(QIcon(app_icon_path))
+    app.setWindowIcon(get_app_icon())
 
     try:
         if is_msix_package():
