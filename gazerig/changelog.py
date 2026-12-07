@@ -12,6 +12,21 @@ class ReleaseNote(TypedDict):
 
 
 CHANGELOG: Dict[str, ReleaseNote] = {
+    "2.2.3": {
+
+        "title": "Hata Düzeltmeleri ve İyileştirmeler",
+
+        "date": "2026",
+
+        "highlights": [
+
+            "Add MSIX package validation and use temporary files for packaging",
+
+            "Kullanım belgeleri güncellendi.",
+
+        ],
+
+    },
     "2.2.2": {
 
         "title": "Hata Düzeltmeleri ve İyileştirmeler",
