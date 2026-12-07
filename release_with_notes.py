@@ -19,17 +19,11 @@ RELEASE_TITLES = {
     "major": "Büyük Sürüm Güncellemesi",
 }
 
-COMMIT_TYPE_LABELS = {
-    "feat": "Yeni özellik",
-    "fix": "Hata düzeltmesi",
-    "perf": "Performans iyileştirmesi",
-    "refactor": "Kod iyileştirmesi",
-    "docs": "Belgelendirme",
-    "test": "Test güncellemesi",
-    "build": "Derleme iyileştirmesi",
-    "ci": "Otomasyon iyileştirmesi",
-    "chore": "Bakım güncellemesi",
-    "style": "Arayüz iyileştirmesi",
+COMMIT_TYPE_HIGHLIGHTS = {
+    "feat": "Yeni özellikler eklendi.",
+    "fix": "Bazı sorunlar giderildi.",
+    "perf": "Uygulama daha akıcı hale getirildi.",
+    "style": "Görünüm iyileştirildi.",
 }
 
 
@@ -113,40 +107,23 @@ def _format_commit_subject(subject: str) -> str:
     )
     if conventional:
         kind = conventional.group(1).lower()
-        return f"{COMMIT_TYPE_LABELS[kind]}: {conventional.group(2).strip()}"
-    return subject
+        return COMMIT_TYPE_HIGHLIGHTS.get(kind, "Genel iyileştirmeler yapıldı.")
+    return ""
 
 
 def _describe_changed_paths(paths: List[str]) -> List[str]:
     highlights = []
     descriptions = {
-        "gazerig/ui.py": "Arayüz ve kullanıcı deneyimi güncellendi.",
-        "gazerig/tracker.py": "Baş ve göz takip bileşenleri güncellendi.",
-        "gazerig/config.py": "Uygulama ayarları ve tema tercihleri güncellendi.",
-        "gazerig/camera.py": "Kamera yönetimi güncellendi.",
-        "gazerig/output.py": "Oyun entegrasyonu ve hareket aktarımı güncellendi.",
-        "gazerig/calibration.py": "Kalibrasyon sistemi güncellendi.",
+        "gazerig/ui.py": "Arayüz ve kullanım deneyimi iyileştirildi.",
+        "gazerig/tracker.py": "Baş ve göz takibi iyileştirildi.",
+        "gazerig/config.py": "Kullanım ayarları iyileştirildi.",
+        "gazerig/camera.py": "Baş ve göz takibi iyileştirildi.",
+        "gazerig/output.py": "Oyun deneyimini geliştiren düzenlemeler yapıldı.",
+        "gazerig/calibration.py": "Kalibrasyon süreci iyileştirildi.",
     }
     for path in paths:
         normalized = path.replace("\\", "/")
         description = descriptions.get(normalized)
-        if description is None and normalized.startswith("gazerig/"):
-            description = "Uygulama bileşenleri güncellendi."
-        elif description is None and (
-            normalized.startswith("tests/")
-            or normalized.endswith("_test.py")
-        ):
-            description = "Otomatik testler güncellendi."
-        elif description is None and (
-            normalized.startswith("docs/")
-            or normalized.lower().endswith((".md", ".html"))
-        ):
-            description = "Kullanım belgeleri güncellendi."
-        elif description is None and (
-            normalized.lower().endswith((".bat", ".spec", ".manifest"))
-            or normalized.startswith("build")
-        ):
-            description = "Paketleme ve dağıtım ayarları güncellendi."
         if description and description not in highlights:
             highlights.append(description)
     return highlights

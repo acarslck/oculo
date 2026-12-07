@@ -1,10 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" xmlns:c2pa="http://c2pa.org/manifest">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#22345c"/>
-      <stop offset="1" stop-color="#080e20"/>
-    </linearGradient>
     <linearGradient id="eye" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#ffffff"/>
       <stop offset="1" stop-color="#b8c4d9"/>
@@ -14,7 +10,6 @@
       <stop offset="1" stop-color="#ff7a00"/>
     </linearGradient>
   </defs>
-  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
   <!-- yol -->
   <path d="M232 292 H280 L384 484 H128 Z" fill="#7a98d8"/>
   <path d="M248 316 H264 L270 372 H242 Z M240 396 H272 L282 462 H230 Z" fill="#ffffff"/>

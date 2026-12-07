@@ -15,10 +15,26 @@ class TestReleaseNotes(unittest.TestCase):
         self.assertEqual(
             highlights,
             [
-                "Yeni özellik: Add theme switch",
-                "Hata düzeltmesi: reduce tracking jitter",
-                "Baş ve göz takip bileşenleri güncellendi.",
+                "Yeni özellikler eklendi.",
+                "Bazı sorunlar giderildi.",
+                "Baş ve göz takibi iyileştirildi.",
             ],
+        )
+
+    def test_release_notes_never_include_english_commit_details(self):
+        _, highlights = generate_release_notes(
+            "patch",
+            [
+                "feat: Add support for a new camera",
+                "fix: resolve crash in tracker",
+                "internal implementation detail",
+            ],
+            ["build_msix.py", "tests/test_tracker.py"],
+        )
+
+        self.assertEqual(
+            highlights,
+            ["Yeni özellikler eklendi.", "Bazı sorunlar giderildi."],
         )
 
     def test_generates_default_note_when_release_has_no_descriptive_changes(self):
