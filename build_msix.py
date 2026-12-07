@@ -20,6 +20,7 @@ DIST_DIR = BASE_DIR / "dist" / "Oculo"
 PACKAGE_DIR = BASE_DIR / "MSIXPackage"
 MANIFEST_PATH = BASE_DIR / "AppxManifest.xml"
 ASSETS_DIR = BASE_DIR / "Assets"
+ICON_PATH = BASE_DIR / "assests" / "images" / "oculo_icon.ico"
 
 
 def _package_version() -> str:
@@ -65,6 +66,29 @@ def _ensure_app_is_closed() -> None:
         raise RuntimeError("Close Oculo before building the MSIX.")
 
 
+def _generate_package_icons(assets_dir: Path) -> None:
+    if not ICON_PATH.is_file():
+        raise FileNotFoundError(f"Application icon not found: {ICON_PATH}")
+
+    from PIL import Image
+
+    with Image.open(ICON_PATH) as image:
+        icon = image.convert("RGBA")
+        resampling = Image.Resampling.LANCZOS
+        for filename, size in (
+            ("Square44x44Logo.png", 44),
+            ("Square71x71Logo.png", 71),
+            ("Square150x150Logo.png", 150),
+            ("StoreLogo.png", 50),
+        ):
+            icon.resize((size, size), resampling).save(assets_dir / filename)
+
+        wide_logo = Image.new("RGBA", (310, 150), (0, 0, 0, 0))
+        wide_icon = icon.resize((150, 150), resampling)
+        wide_logo.alpha_composite(wide_icon, (80, 0))
+        wide_logo.save(assets_dir / "Wide310x150Logo.png")
+
+
 def _prepare_package(version: str) -> None:
     exe_path = DIST_DIR / "Oculo.exe"
     if not exe_path.is_file():
@@ -78,6 +102,7 @@ def _prepare_package(version: str) -> None:
         shutil.rmtree(PACKAGE_DIR)
     shutil.copytree(DIST_DIR, PACKAGE_DIR)
     shutil.copytree(ASSETS_DIR, PACKAGE_DIR / "Assets")
+    _generate_package_icons(PACKAGE_DIR / "Assets")
 
     namespace = "http://schemas.microsoft.com/appx/manifest/foundation/windows10"
     ET.register_namespace("", namespace)
