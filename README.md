@@ -59,15 +59,6 @@ Oculo doğrudan TrackIR uyumlu çalıştığı için ek programa gerek yoktur:
 
 > **💡 TruckersMP Uyumluluğu:** Oculo oyun dosyalarını veya oyun belleğini (RAM) modifiye etmez; işletim sisteminde donanımsal bir joystick/TrackIR cihazı gibi görünür. Çok oyunculu modlarda güvenle kullanılabilir.
 
-## Windows MSIX Paketi Oluşturma
-
-Windows 10/11 SDK ve proje bağımlılıkları kurulu bir Windows makinesinde `build_msix.bat` dosyasını çalıştırın. Betik EXE'yi derler ve proje kökünde sürümlü `Oculo-v<version>-x64.msix` dosyasını oluşturur. Yalnızca mevcut `dist\Oculo` çıktısını paketlemek için `build_msix.bat --skip-build` kullanabilirsiniz. Üretilen paket imzasızdır; yan yükleme için ayrıca imzalanması gerekir.
-
-Store'dan yüklenen MSIX sürümü açılışta zorunlu güncellemeleri kontrol eder. Partner Center'da zorunlu işaretlenmiş bir güncelleme varsa Oculo açılmaz ve Microsoft Store sayfasına yönlendirilir; isteğe bağlı güncellemeler açılışı engellemez. Store kontrolü başarısız olursa uygulama açılmaz ve Store sayfası gösterilir.
-
-## Sürüm Yayınlama
-
-`python release_with_notes.py` komutuyla sürüm türünü seçin. Script, son sürüm etiketinden sonraki commit mesajlarından ve henüz commit edilmemiş dosyalardan sürüm notlarını otomatik oluşturup `gazerig/changelog.py` dosyasına ekler; ardından `release.bat` ve `build_msix.bat` dosyalarını çalıştırır. `release.bat` sürümü artırır, commit edip GitHub'a gönderir.
 
 ---
 
